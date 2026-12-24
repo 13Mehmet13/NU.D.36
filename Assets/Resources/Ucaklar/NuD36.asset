@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a26837f77cb749699b7a12d848d4915, type: 3}
+  m_Name: NuD36
+  m_EditorClassIdentifier: Assembly-CSharp::UcakVerisi
+  ad: Nu.D.36
+  model: Nu_D36
+  motorSesi: motor_yildiz
+  acilisItibari: 0
+  enCokHiz: 42
+  kalkisHizi: 26
+  itki: 5.5
+  yunuslamaHizi: 55
+  yatisHizi: 90
+  sapmaHizi: 22
+  tutunma: 3
+  can: 100
+  merkezYuksekligi: 1.2
+  merkezOne: 1.2
+  kuyrukAcisi: 9
+  yerPayi: -0.1
+  pervaneCapi: 2.3
+  kokpitGozu: {x: 0, y: 2.05, z: -0.8}
+  kokpit: Nu_D36
+  kapaliKokpit: 0
+  kadranStili: krem
+  hizOlcegi: 240
+  icEnAz: {x: -0.262, y: 0.98, z: -0.95}
+  icEnCok: {x: 0.262, y: 1.795, z: -0.215}
+  mermi: 0
+  bomba: 0
+  roket: 0
+  namlular: []

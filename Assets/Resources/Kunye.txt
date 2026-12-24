@@ -1,0 +1,45 @@
+NU.D.36
+Sürüm 1.0.0 · BMU1421 Dijital Oyun Tasarımı · 16+ · macOS
+
+Tasarım ve geliştirme
+Mehmet Altıok
+
+Bu oyun için üretilenler
+Uçaklar, tank, uçaksavar, ışıldak, dinleyici, çıkarma gemisi, tren, köprü, hangar, ev ve fener: Blender 5.2, Python betiğiyle
+Uyarı, rüzgâr, su sesleri ve müzik: Python betiğiyle sentez
+Göstergeler ve duman dokuları: Python + Pillow
+Yapay zekâ desteği: Claude (kod, model ve ses betikleri)
+
+Hazır dokular · Poly Haven · CC0
+Aerial Grass Rock, Forest Ground 01, Aerial Beach 01, Snow 02: Rob Tuytel
+Leafy Grass: Charlotte Baglioni
+Rock Face 03: Dario Barresi, Rico Cilliers
+Cliff Side: James Ray Cock, Jenelle van Heerden, Dario Barresi
+Medieval Blocks 02, Metal Plate, Rusty Metal 02: Rob Tuytel
+Wood Table 001: Dimitrios Savva, Rico Cilliers
+Gravel Floor: Jenelle van Heerden, Matterfield
+
+Hazır gökyüzleri · Poly Haven · CC0
+Kloofendal 48d Partly Cloudy, Qwantani Dawn, Qwantani Night, Qwantani Late Afternoon: Greg Zaal, Jarod Guest
+
+Hazır kaya ve ağaç modelleri · Poly Haven · CC0
+Fir Tree 01: Rob Tuytel, Rico Cilliers
+Boulder 01: Rico Cilliers
+Namaqualand Boulder 02: Greg Zaal, Rico Cilliers
+Rock 07: Jenelle van Heerden
+
+Gerçek uçak motoru kayıtları · Freesound · CC0
+Merlin motoru (276597): squashy555
+C-47 yıldız motor, kabin içi (437835), Stearman geçişi (437727), avcı geçişi (437796): craigsmith
+
+Gerçek silah ve patlama kayıtları · Freesound · CC0
+.50 makineli (183656), roket (182794), top (187767): qubodup
+Patlamalar (262436): The_Sound_Side
+
+Yazı tipi
+EB Garamond: Georg Duffner, Octavio Pardo · SIL Open Font License 1.1
+
+Motor
+Unity 6.3 · Universal Render Pipeline · Input System
+
+Oyunda insan, gerçek bayrak, arma ve siyasi sembol yoktur.

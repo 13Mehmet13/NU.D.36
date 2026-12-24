@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Arazi
+  m_Shader: {fileID: 4800000, guid: 405833f956ce84b0f83d957586b4666f, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Cimen:
+        m_Texture: {fileID: 2800000, guid: 6c8f26b8f73144c0d802d4634bf12b4e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CimenN:
+        m_Texture: {fileID: 2800000, guid: 2d5c40dfb001842dabe39ccea1a579e8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Kaya:
+        m_Texture: {fileID: 2800000, guid: 753b8f5d9c0c94c708e3f94d955bbd98, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _KayaN:
+        m_Texture: {fileID: 2800000, guid: 2fe84ea246c9f434db404c38e587da6d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Kum:
+        m_Texture: {fileID: 2800000, guid: 53082c71d6350436db6e312b93df6e21, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Maskeler:
+        m_Texture: {fileID: 18700000, guid: 7274ebafd282f4674941e5acbe8e8023, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Normaller:
+        m_Texture: {fileID: 18700000, guid: 765b86318676c419fbb0ce9189e3093e, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Renkler:
+        m_Texture: {fileID: 18700000, guid: a5deb9d48142b4d7796b5a48b5e36a7a, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Toprak:
+        m_Texture: {fileID: 2800000, guid: bea11f3d6819348e1854587cf13ab808, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _KarAlt: 9999
+    - _KumUst: 6
+    m_Colors:
+    - _Ton: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
