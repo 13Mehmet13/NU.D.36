@@ -22,7 +22,7 @@ public class Otopilot : MonoBehaviour
         if (ekran != null) Directory.CreateDirectory(ekran); if (Hizlandirma > 1f) Time.maximumDeltaTime = .05f * Hizlandirma;
     }
 
-    bool brifingAlindi, sonucAlindi;
+    bool brifingAlindi, sonucAlindi; int brifKare;
     void Al(string ad) { if (ekran != null) ScreenCapture.CaptureScreenshot(Path.Combine(ekran, ad)); }
     // -ozel: kokpit görünüşünün ve duraklatma ekranının görüntüsünü de alır
     float sureSiniri = -1f; int ozel; float roketZamani,  dusur = -1f;
@@ -34,7 +34,7 @@ public class Otopilot : MonoBehaviour
     System.Collections.IEnumerator DuraklatCek() { yield return new WaitForSecondsRealtime(1f); Al("duraklat.png"); yield return new WaitForSecondsRealtime(.5f); Oyun.Yonetici.GetComponent<OyunMenusu>().TestDuraklat(false); ozel = 4; }
     void Update()
     {
-        var y = Oyun.Yonetici; if (y != null && OyunMenusu.Brifing) { if (dogus == 0f) dogus = Time.unscaledTime; if (!brifingAlindi && Time.unscaledTime - dogus > 2f) { brifingAlindi = true; Al("brifing.png"); } return; } if (y == null) return;
+        var y = Oyun.Yonetici; if (y != null && OyunMenusu.Brifing) { if (dogus == 0f || ++brifKare < 5) dogus = Time.unscaledTime; if (!brifingAlindi && Time.unscaledTime - dogus > 2f) { brifingAlindi = true; Al("brifing.png"); } return; } if (y == null) return;
         if (Time.timeSinceLevelLoad > 2f) { float ms = Time.unscaledDeltaTime * 1000f; toplam += ms; sayi++; enKotu = Mathf.Max(enKotu, ms); if (ms > 16.7f) asan++; }
         if (ekran != null) { if (Time.timeSinceLevelLoad > sonrakiKare) { sonrakiKare = Time.timeSinceLevelLoad + kareAraligi; ScreenCapture.CaptureScreenshot(Path.Combine(ekran, "b" + y.No + "_" + (kare++).ToString("000") + ".png")); } }
         if (dusur < 0f) { string ds = Oyun.Arguman("-dusur"); dusur = ds == null ? 9999f : float.Parse(ds, System.Globalization.CultureInfo.InvariantCulture); } if (Time.unscaledTime - dogus > dusur && u.Durum == UcusKontrol.Faz.Havada && u.Yukseklik > 60f) { dusur = 9999f; Oyun.Yonetici.Can.Vur(9999f); }
@@ -46,7 +46,7 @@ public class Otopilot : MonoBehaviour
             u.GirdiVer(-.1f, 0f, 0f, 0f); s.BotAtes = false; if (!sonucAlindi && Time.unscaledTime - bitis > 4f) { sonucAlindi = true; Al("sonuc.png"); } if (Time.unscaledTime - bitis > 6f) Application.Quit(); return;
         }
         if (sureSiniri < 0f) { string q = Oyun.Arguman("-sure"); sureSiniri = q == null ? 9999f : float.Parse(q, System.Globalization.CultureInfo.InvariantCulture); } if (Time.unscaledTime - dogus > sureSiniri) { Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture, "OLCUM bolum={0} ort_ms={1:0.00} en_kotu={2:0.0} asan={3:0.0}% olcek={4:0.00} {5}x{6}", y.No, toplam / Mathf.Max(1, sayi), enKotu, 100f * asan / Mathf.Max(1, sayi), Goruntu.Olcek, Screen.width, Screen.height)); Application.Quit(); return; }
-        if (Time.timeSinceLevelLoad > 620f) { Debug.Log("TEST bolum=" + y.No + " sonuc=ZAMAN_ASIMI gorev=" + y.Gorev); Application.Quit(); return; }
+        if (Time.timeSinceLevelLoad > 900f) { Debug.Log("TEST bolum=" + y.No + " sonuc=ZAMAN_ASIMI gorev=" + y.Gorev); Application.Quit(); return; }
         s.BotAtes = false; if (Oyun.Durdu) return;
         // -kaybet: bölümün kayıp koşulu kendiliğinden gerçekleşsin diye yüksekte bekler
         if (kaybet) { float a = Time.time * .12f; Vector3 m = y.Tren != null ? y.Tren.Bas : new Vector3(0f, 0f, y.No == 5 ? (transform.position.z < -300f ? transform.position.z + 900f : 300f) : 0f); y.Bot.Gec(m + new Vector3(Mathf.Cos(a) * 350f, 620f, Mathf.Sin(a) * 350f)); }

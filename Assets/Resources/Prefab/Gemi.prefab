@@ -233,7 +233,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CikarmaGemisi
   hiz: 13
-  indirmeAraligi: 36
+  indirmeAraligi: 70
   Sira: 0
   Indirilen: 0
   BeklemeSuresi: 0

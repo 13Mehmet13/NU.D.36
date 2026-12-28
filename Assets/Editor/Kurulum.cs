@@ -157,7 +157,7 @@ public static class Kurulum
         var n = Defter("NuD36"); n.ad = "Nu.D.36"; n.model = "Nu_D36"; n.motorSesi = "motor_yildiz"; n.acilisItibari = 0; n.yerPayi = -.10f;
         for (int k = 0; k < 2; k++)
         {
-            var h = Defter(k == 0 ? "Hurricane" : "HurricaneIIC"); h.kokpit = k == 0 ? "Hurricane" : "HurricaneIIC"; h.kadranStili = k == 0 ? "siyah" : "fosfor"; h.kapaliKokpit = true; h.hizOlcegi = 500f; h.icEnAz = new Vector3(-.262f, 1.40f, -.30f); h.icEnCok = new Vector3(.262f, 2.555f, .79f); h.ad = k == 0 ? "Hurricane Mk.I" : "Hurricane Mk.IIC"; h.model = "Hurricane"; h.motorSesi = "motor_v12"; h.acilisItibari = k == 0 ? 400 : 1200; h.enCokHiz = k == 0 ? 80f : 88f; h.kalkisHizi = 36f; h.itki = k == 0 ? 7.6f : 8.4f; h.yunuslamaHizi = 48f; h.yatisHizi = 100f; h.sapmaHizi = 18f; h.tutunma = 3.2f;
+            var h = Defter(k == 0 ? "Hurricane" : "HurricaneIIC"); h.kokpit = k == 0 ? "Hurricane" : "HurricaneIIC"; h.kadranStili = k == 0 ? "siyah" : "fosfor"; h.kapaliKokpit = true; h.hizOlcegi = 500f; h.icEnAz = new Vector3(-.262f, 1.40f, -.30f); h.icEnCok = new Vector3(.262f, 2.555f, .79f); h.ad = k == 0 ? "Hurricane Mk.IIB" : "Hurricane Mk.IIC"; h.model = "Hurricane"; h.motorSesi = "motor_v12"; h.acilisItibari = k == 0 ? 400 : 1200; h.enCokHiz = k == 0 ? 80f : 88f; h.kalkisHizi = 36f; h.itki = k == 0 ? 7.6f : 8.4f; h.yunuslamaHizi = 48f; h.yatisHizi = 100f; h.sapmaHizi = 18f; h.tutunma = 3.2f;
             h.can = k == 0 ? 100 : 130; h.merkezYuksekligi = 1.6f; h.merkezOne = .9f; h.kuyrukAcisi = 8f; h.pervaneCapi = 3.2f; h.kokpitGozu = new Vector3(0f, 2.62f, .28f); h.mermi = k == 0 ? 1200 : 1500; h.bomba = k == 0 ? 2 : 3; h.roket = k == 0 ? 6 : 8; h.namlular = new[] { new Vector3(-1.7f, 1.27f, 2.1f), new Vector3(2.1f, 1.3f, 2.1f), new Vector3(1.7f, 1.27f, 2.1f), new Vector3(-2.1f, 1.3f, 2.1f) };
         }
     }
@@ -171,7 +171,7 @@ public static class Kurulum
     }
 
     // 6. hafta: Bölüm 3'ün gri kutusu. Kâğıt haritayla aynı ölçek: 1 kare = 200 m, zemin 2400 x 1800 m
-    static void GriKutu()
+    public static void GriKutu()
     {
         var s = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single); var kok = new GameObject("GriKutu").transform;
         Material Renk(string ad, Color c, bool saydam) { var m = Al("gri_" + ad, "Universal Render Pipeline/Lit"); m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", .1f); if (saydam) { m.SetFloat("_Surface", 1f); m.SetFloat("_ZWrite", 0f); m.SetFloat("_SrcBlend", 5f); m.SetFloat("_DstBlend", 10f); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.SetOverrideTag("RenderType", "Transparent"); m.renderQueue = 3000; } return m; }
@@ -184,7 +184,8 @@ public static class Kurulum
         foreach (var t in new[] { new Vector3(-400f, 150f, 180f), new Vector3(430f, 215f, 210f), new Vector3(390f, 200f, 620f) }) { K("Isildak", PrimitiveType.Cylinder, new Vector3(t.x, 8f, t.z), new Vector3(16f, 8f, 16f), beyaz); K("Isin_1200m", PrimitiveType.Cube, new Vector3(t.x, 16f, t.z) + Quaternion.Euler(0f, t.y, 0f) * Vector3.forward * 600f, new Vector3(8f, 8f, 1200f), isin, t.y); }
         foreach (var t in new[] { new Vector2(-440f, 330f), new Vector2(470f, 380f), new Vector2(-400f, -60f) }) { K("Ucaksavar", PrimitiveType.Cylinder, new Vector3(t.x, 6f, t.y), new Vector3(14f, 6f, 14f), kirmizi); Object.DestroyImmediate(K("Menzil_800m", PrimitiveType.Cylinder, new Vector3(t.x, 1.4f, t.y), new Vector3(1600f, .1f, 1600f), menzil).GetComponent<Collider>()); }
         K("SesDinleyici", PrimitiveType.Cylinder, new Vector3(-360f, 6f, 470f), new Vector3(12f, 6f, 12f), mor); Object.DestroyImmediate(K("Duyma_1000m", PrimitiveType.Cylinder, new Vector3(-360f, 1.2f, 470f), new Vector3(2000f, .1f, 2000f), halka).GetComponent<Collider>());
-        K("Pist", PrimitiveType.Cube, new Vector3(-620f, 1f, -700f), new Vector3(60f, 2f, 600f), pist);
+        K("Pist", PrimitiveType.Cube, new Vector3(-620f, 1f, -600f), new Vector3(60f, 2f, 600f), pist);
+        foreach (var b in new[] { new Vector3(-330f, 190f, -230f), new Vector3(330f, 210f, 60f), new Vector3(-120f, 200f, 640f) }) Object.DestroyImmediate(K("Bulut_135m", PrimitiveType.Sphere, b, new Vector3(270f, 120f, 270f), isin).GetComponent<Collider>());   // tek kural: buluttaki uçağı ışık yakalamaz
         kok.position = new Vector3(3000f, 0f, 0f); var kam = Camera.main.transform; kam.position = new Vector3(3000f, 1350f, -1750f); kam.LookAt(new Vector3(3000f, 0f, -80f)); Camera.main.farClipPlane = 6000f; EditorSceneManager.SaveScene(s, "Assets/Scenes/Bolum3_GriKutu.unity");
         EditorSceneManager.OpenScene("Assets/Scenes/Kapak.unity");
     }
@@ -203,7 +204,7 @@ public static class Kurulum
     public static void DerleGelistirme() { Yap(true); }
     static void Yap(bool gelistirme)
     {
-        string y = gelistirme ? "../Derleme-Gelistirme/NUD36.app" : "../Derleme/NUD36.app"; Directory.CreateDirectory(Path.GetDirectoryName(y));
+        string[] arg = System.Environment.GetCommandLineArgs(); int ci = System.Array.IndexOf(arg, "-cikti"); string y = ci > 0 ? arg[ci + 1] : gelistirme ? "../Derleme-Gelistirme/NUD36.app" : "../Derleme/NUD36.app"; Directory.CreateDirectory(Path.GetDirectoryName(y));
         var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = EditorBuildSettings.scenes.Select(s => s.path).ToArray(), locationPathName = y, target = BuildTarget.StandaloneOSX, options = gelistirme ? BuildOptions.Development : BuildOptions.None });
         Debug.Log("DERLEME " + r.summary.result + " " + r.summary.totalSize / 1048576 + " MB"); if (r.summary.result != BuildResult.Succeeded) EditorApplication.Exit(3);
     }

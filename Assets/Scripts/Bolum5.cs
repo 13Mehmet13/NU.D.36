@@ -63,7 +63,7 @@ public class Bolum5 : BolumYoneticisi
     {
         if (ucak.Carpti) return; Vector3 p = ucak.transform.position; for (int i = nokta + 1; i < 3; i++) if (p.z > NoktaZ[i]) { nokta = i; Duyur("Kayıt noktası: " + NoktaAdi[i]); OlayKaydi.Yaz("kayit_noktasi", NoktaAdi[i]); }
         if (!koyda && p.z > -250f) { koyda = true; Duyur("Kartal Koyu: gemileri çıkarma yapamadan durdur"); for (int i = 0; i < 4; i++) GemiCagir(i); }
-        if (koyda) { Gorev = Silah.Bombalar == 0 ? "Gemileri makineliyle vur ya da göldeki iskelenin üstünden ikmal al" : "Çıkarma gemilerini durdur"; for (int i = 0; i < 4; i++) if (rihtim[i] == null && gelen < ToplamGemi && Time.time - bosalma[i] > 28f) GemiCagir(i); }
+        if (koyda) { Gorev = Silah.Bombalar == 0 ? "Gemileri makineliyle vur ya da göldeki iskelenin üstünden ikmal al" : "Çıkarma gemilerini durdur"; for (int i = 0; i < 4; i++) if (rihtim[i] == null && gelen < ToplamGemi && Time.time - bosalma[i] > 50f) GemiCagir(i); }
         ikmalBekle -= Time.deltaTime; Vector3 f = p - iskele; if (ikmalBekle < 0f && Mathf.Abs(f.x) < 170f && Mathf.Abs(f.z) < 190f && ucak.Yukseklik < 170f && (Silah.Bombalar < Silah.BombaKapasite || Silah.Mermi < Silah.MermiKapasite - 200)) { ikmalBekle = 6f; Silah.Ikmal(); Ses.Cal("tik", 1f); Duyur("İkmal: mermi ve bomba dolu"); OlayKaydi.Yaz("ikmal"); }
     }
     CikarmaGemisi hedefGemi;

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a26837f77cb749699b7a12d848d4915, type: 3}
   m_Name: Hurricane
   m_EditorClassIdentifier: Assembly-CSharp::UcakVerisi
-  ad: Hurricane Mk.I
+  ad: Hurricane Mk.IIB
   model: Hurricane
   motorSesi: motor_v12
   acilisItibari: 400

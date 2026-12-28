@@ -1,4 +1,4 @@
-// Kareleri ve sesi tek MP4 dosyasında birleştirir.  swift video.swift <kare klasörü> <çıktı.mp4>
+// Kareleri ve sesi tek MP4 dosyasında birleştirir.  swift video.swift <kare klasörü> <çıktı.mp4> [Mbit]
 import AVFoundation
 import AppKit
 let k = URL(fileURLWithPath: CommandLine.arguments[1]), cikti = URL(fileURLWithPath: CommandLine.arguments[2])
@@ -6,7 +6,7 @@ let kareler = try FileManager.default.contentsOfDirectory(at: k, includingProper
 let ilk = NSBitmapImageRep(data: try Data(contentsOf: kareler[0]))!, w = ilk.pixelsWide, h = ilk.pixelsHigh
 let gecici = k.appendingPathComponent("sessiz.mp4"); try? FileManager.default.removeItem(at: gecici); try? FileManager.default.removeItem(at: cikti)
 let y = try AVAssetWriter(outputURL: gecici, fileType: .mp4)
-let g = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: w, AVVideoHeightKey: h, AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 11_000_000]])
+let g = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: w, AVVideoHeightKey: h, AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: CommandLine.arguments.count > 3 ? Int(CommandLine.arguments[3])! * 1_000_000 : 11_000_000]])
 let a = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: g, sourcePixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32ARGB, kCVPixelBufferWidthKey as String: w, kCVPixelBufferHeightKey as String: h])
 y.add(g); y.startWriting(); y.startSession(atSourceTime: .zero)
 for (i, u) in kareler.enumerated() { autoreleasepool {

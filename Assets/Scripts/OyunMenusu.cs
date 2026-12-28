@@ -10,9 +10,9 @@ public class OyunMenusu : MonoBehaviour
         "Karanlıkta köprüye ulaş ve iki kez bombala. Işıldak seni yakalarsa toplar ateş açar; bulutun içinde görünmezsin.\n\nKazanma: köprü yıkılır ve pistine inersin.\nKaybetme: şafak söker ya da uçak vurulur.",
         "İkmal treni beş dakikada güvenli bölgeye varacak. Yolda üç ateş bölgesi var. Tankı yalnız bomba susturur; uçaksavar ve avcıya makineli yeter.\n\nKazanma: tren varır ve üsse dönersin.\nKaybetme: tren durur ya da uçak vurulur.",
         "Geçidi izleyip Kartal Koyu'na ulaş. Çıkarma gemileri kıyıya yanaşıp üçer tank indirir; onları karaya varmadan durdur.\n\nKazanma: on iki gemi gelir ve kıyı düşmez.\nKaybetme: karaya on iki tank çıkar." };
-    enum Ekran { Yok, Duraklat, Ayarlar } Ekran ekran; BolumYoneticisi y; float zaman;
+    enum Ekran { Yok, Duraklat, Ayarlar } Ekran ekran; BolumYoneticisi y; float zaman; int kareler;
 
-    public void Kur(BolumYoneticisi b) { y = b; Brifing = true; Dur(true); zaman = Time.unscaledTime; Arayuz.Sec(0); }
+    public void Kur(BolumYoneticisi b) { y = b; Brifing = true; Dur(true); zaman = -1f; Arayuz.Sec(0); }
     public void TestDuraklat(bool d) { ekran = d ? Ekran.Duraklat : Ekran.Yok; Arayuz.Sec(0); Dur(d); }   // yalnız test pilotu
     static void Dur(bool d) { Oyun.Durdu = d; Time.timeScale = d ? 0f : Otopilot.Hizlandirma; AudioListener.pause = d; }
     void OnDestroy() { AudioListener.pause = false; Brifing = false; }
@@ -20,7 +20,8 @@ public class OyunMenusu : MonoBehaviour
     void Update()
     {
         if (y == null) return;
-        if (Oyun.TestModu && Brifing && Time.unscaledTime - zaman > 6f) { Brifing = false; Dur(false); }
+        if (Brifing && zaman < 0f && ++kareler > 3) zaman = Time.unscaledTime;   // yükleme duraklaması sayılmasın
+        if (Oyun.TestModu && Brifing && zaman >= 0f && Time.unscaledTime - zaman > 6f) { Brifing = false; Dur(false); }
         if (Brifing || y.Bitti || Oyun.TestModu || !Girdi.Basildi("Duraklat")) return;
         if (ekran == Ekran.Yok) { ekran = Ekran.Duraklat; Arayuz.Sec(0); Dur(true); } else if (ekran == Ekran.Ayarlar) { Kayit.Yaz(); ekran = Ekran.Duraklat; } else Oyun.Ac(0);     // ikinci Esc: kapak
     }
