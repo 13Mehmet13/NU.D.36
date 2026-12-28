@@ -46,24 +46,65 @@ public static class Oyun
 }
 
 // Girdi eşleme tablosu: kodda hiçbir tuş adı geçmez, hepsi Resources/Ucus.inputactions içindedir.
+// Oyuncu tuşları Ayarlar > Kontroller'den değiştirir; seçimi kayıt dosyasında durur.
 public static class Girdi
 {
-    static InputActionMap harita;
+    public const float OluBolge = 0.15f;                         // oyun kolunun merkez kaçıklığı sıfır sayılır
+    static InputActionMap harita; static InputActionAsset varlik;
+    static InputActionRebindingExtensions.RebindingOperation islem; static int bitisKare = -9;
     static InputActionMap Harita
     {
         get
         {
             if (harita == null)
             {
-                harita = Resources.Load<InputActionAsset>("Ucus").FindActionMap("Ucus", true);
-                harita.Enable();
+                varlik = UnityEngine.Object.Instantiate(Resources.Load<InputActionAsset>("Ucus")); varlik.hideFlags = HideFlags.DontSave; UnityEngine.Object.DontDestroyOnLoad(varlik);
+                if (!string.IsNullOrEmpty(Kayit.Veri.tuslar)) try { varlik.LoadBindingOverridesFromJson(Kayit.Veri.tuslar); } catch (Exception e) { Debug.LogWarning("Tuş ayarı okunamadı: " + e.Message); }
+                harita = varlik.FindActionMap("Ucus", true); harita.Enable();
             }
             return harita;
         }
     }
-    public static float Eksen(string ad) { return Harita.FindAction(ad, true).ReadValue<float>(); }
-    public static bool Basili(string ad) { return Harita.FindAction(ad, true).IsPressed(); }
-    public static bool Basildi(string ad) { return Harita.FindAction(ad, true).WasPressedThisFrame(); }
+    public static string TusKaydi { get { var h = Harita; return varlik.SaveBindingOverridesAsJson(); } }
+    public static float Suz(float v) { return Mathf.Abs(v) < OluBolge ? 0f : v; }
+    public static float Eksen(string ad) { return Bekliyor ? 0f : Suz(Harita.FindAction(ad, true).ReadValue<float>()); }
+    public static Vector2 Yon(string ad) { Vector2 v = Harita.FindAction(ad, true).ReadValue<Vector2>(); return new Vector2(Suz(v.x), Suz(v.y)); }
+    public static bool Basili(string ad) { return !Bekliyor && Harita.FindAction(ad, true).IsPressed(); }
+    public static bool Basildi(string ad) { return !Bekliyor && Harita.FindAction(ad, true).WasPressedThisFrame(); }
+
+    // ---- Çalışma anında tuş değiştirme
+    public static bool Bekliyor { get { return islem != null || Time.frameCount <= bitisKare + 1; } }
+    public static string BeklenenAd { get; private set; }
+    // Eylemin klavye bağı: tek tuşlarda parca boş, eksenlerde "negative" ya da "positive"
+    static int Bag(InputAction e, string parca)
+    {
+        for (int i = 0; i < e.bindings.Count; i++) { var b = e.bindings[i]; if (b.isComposite || !b.path.StartsWith("<Keyboard>")) continue; if (parca == "" ? !b.isPartOfComposite : b.name == parca) return i; }
+        return -1;
+    }
+    static string YolAdi(string yol)
+    {
+        switch (yol) { case "<Keyboard>/upArrow": return "↑"; case "<Keyboard>/downArrow": return "↓"; case "<Keyboard>/leftArrow": return "←"; case "<Keyboard>/rightArrow": return "→"; case "<Keyboard>/space": return "Boşluk"; case "<Keyboard>/escape": return "Esc"; case "<Keyboard>/leftShift": return "Sol Shift"; case "<Keyboard>/rightShift": return "Sağ Shift"; case "<Keyboard>/leftCtrl": return "Sol Ctrl"; case "<Keyboard>/enter": return "Enter"; case "<Keyboard>/tab": return "Tab"; case "<Keyboard>/backspace": return "Sil"; }
+        string s = InputControlPath.ToHumanReadableString(yol, InputControlPath.HumanReadableStringOptions.OmitDevice); return s.Length == 1 ? s.ToUpperInvariant() : s;
+    }
+    public static string Tus(string ad, string parca = "") { var e = Harita.FindAction(ad, true); int i = Bag(e, parca); return i < 0 ? "-" : YolAdi(e.bindings[i].effectivePath); }
+    public static string Cift(string ad) { return Tus(ad, "negative") + "/" + Tus(ad, "positive"); }
+    public static void Degistir(string ad, string parca, string gorunen)
+    {
+        if (Bekliyor) return; var e = Harita.FindAction(ad, true); int i = Bag(e, parca); if (i < 0) return; string eski = e.bindings[i].effectivePath; BeklenenAd = gorunen; Harita.Disable();
+        islem = e.PerformInteractiveRebinding(i).WithControlsHavingToMatchPath("<Keyboard>").WithControlsExcluding("<Keyboard>/anyKey").WithCancelingThrough("<Keyboard>/escape").OnMatchWaitForAnother(.08f)
+            .OnCancel(o => Bitir(o, false)).OnComplete(o => { Takas(e, i, eski); Bitir(o, true); }).Start();
+    }
+    static void Bitir(InputActionRebindingExtensions.RebindingOperation o, bool yaz)
+    {
+        o.Dispose(); islem = null; BeklenenAd = null; bitisKare = Time.frameCount; Harita.Enable(); if (yaz) { Kayit.Veri.tuslar = varlik.SaveBindingOverridesAsJson(); Kayit.Yaz(); Ses.Cal("tik", .8f); }
+    }
+    // Yeni tuş başka bir uçuş eyleminde kullanılıyorsa iki eylem tuşlarını değiş tokuş eder
+    static readonly string[] Menu = { "Yukari", "Asagi", "Onayla", "KomutKayit", "KomutOynat" };
+    static void Takas(InputAction e, int no, string eski)
+    {
+        string yeni = e.bindings[no].effectivePath; foreach (var d in Harita.actions) { if (Array.IndexOf(Menu, d.name) >= 0) continue; for (int i = 0; i < d.bindings.Count; i++) if (!(d == e && i == no) && !d.bindings[i].isComposite && d.bindings[i].effectivePath == yeni) d.ApplyBindingOverride(i, eski); }
+    }
+    public static void Varsayilan() { Harita.Disable(); varlik.RemoveAllBindingOverrides(); Harita.Enable(); Kayit.Veri.tuslar = ""; Kayit.Yaz(); }
 }
 
 // Sürüm numaralı kayıt dosyası: ilerleme, itibar ve ayarlar.
@@ -79,6 +120,7 @@ public class KayitVerisi
     public float muzik = 0.55f, efekt = 0.85f, sarsinti = 1f;
     public int kalite = 1;                                       // görüntü: 0 akıcı, 1 dengeli, 2 en yüksek
     public bool kayitIzni, kayitSoruldu;
+    public string tuslar = "";                                  // oyuncunun değiştirdiği tuşlar (sürüm 3)
 }
 
 public static class Kayit
@@ -87,7 +129,7 @@ public static class Kayit
     public static readonly string[] Ucaklar = { "NuD36", "Hurricane", "HurricaneIIC" };
     public static UcakVerisi Defter(int i) { return Resources.Load<UcakVerisi>("Ucaklar/" + Ucaklar[i]); }
     public static bool Acik(int i) { return Veri.itibar >= Defter(i).acilisItibari; }
-    public const int GuncelSurum = 2;
+    public const int GuncelSurum = 3;
     static KayitVerisi veri;
     static string Yol
     {

@@ -50,6 +50,8 @@ Hepsi `Kaynak/` klasöründeki betiklerle üretildi; betikler Claude (yapay zek�
 | Hangar, ev, fener, bomba | Blender 5.2 | `modeller.py, pisir.py` | `Modeller/Hangar, Ev, Fener, Bomba` |
 | Dağlar, koylar, ray ve deniz | Unity, C# | `Dunya.cs` | `çalışırken kurulur` |
 | Kokpitler (üç uçak) | Blender 5.2 | `kokpit.py` | `Modeller/Kokpit_*` |
+| Yarı paletli araç (hareketli mevzi) | Blender 5.2 | `modeller.py, pisir.py` | `Bolum4/Resources/Modeller/Yari_Paletli` |
+| Uçuş başlığı, gözlük ve mont (yalnız Hafta 1 atölyesi) | Blender 5.2 | `modeller.py, pisir.py` | `Modeller/Kask` |
 | Roket | Blender 5.2 | `modeller.py, pisir.py` | `Modeller/Roket` |
 | Kokpit saat yüzleri | Python, Pillow | `kadran.py` | `Kokpit/*.png` |
 | Uyarı, rüzgâr, su, düdük sesleri | Python sentezi | `sesler.py` | `Ses/*.wav` |
@@ -58,4 +60,6 @@ Hepsi `Kaynak/` klasöründeki betiklerle üretildi; betikler Claude (yapay zek�
 | Silah ve hasar paneli, simgeler | Blender 5.2, Pillow | `simge.py, panel.py` | `HUD/*.png` |
 | Ateş, duman ve bulut dokuları | Python, Pillow | `efekt_dokusu.py` | `Efekt/*.png` |
 
-Hiçbir varlıkta gerçek bir devletin bayrağı, arması ya da siyasi sembol yoktur. İnsan modeli kullanılmadı.
+Hiçbir varlıkta gerçek bir devletin bayrağı, arması ya da siyasi sembol yoktur. Bölümlerde insan modeli yoktur. Hafta 1 atölyesindeki pilot, föyün bonus görevidir; başlık ve maske yüzünden yüzü görünmez.
+
+Kullanılan ek yazılımlar: Unity Cinemachine 3.1.8 (Unity Companion License, yalnız Hafta 3 sahnesi), three.js r147 (MIT, yalnız `Kaynak/web` altındaki tarayıcı sayfaları).

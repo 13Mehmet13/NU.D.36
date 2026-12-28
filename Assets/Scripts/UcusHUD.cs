@@ -7,8 +7,13 @@ using UnityEngine;
 public static class DalisGostergesi
 {
     public const float EnAzAci = 45f, EnCokAci = 70f, EnAzIrtifa = 120f, EnCokIrtifa = 260f;
-    public static bool AciUygun(UcusKontrol u) { return u.DalisDerece >= EnAzAci && u.DalisDerece <= EnCokAci; }
-    public static bool Pencere(UcusKontrol u) { return AciUygun(u) && u.Yukseklik >= EnAzIrtifa && u.Yukseklik <= EnCokIrtifa; }
+    static bool Tapa { get { return Oyun.Yonetici != null && Oyun.Yonetici.Silah.TapaGecikmeli; } }
+    // Dalıştan çıkarken kaybedilen irtifa: r = v² / (4g), Δh = r (1 - cos θ)
+    public static float Toparlanma(UcusKontrol u) { return u.Hiz * u.Hiz / (4f * 9.81f) * (1f - Mathf.Cos(Mathf.Max(0f, u.DalisDerece) * Mathf.Deg2Rad)); }
+    // Gecikmeli tapada parça tesiri sınırı kalkar: alt sınırı yalnız toparlanma belirler
+    public static float AltSinir(UcusKontrol u) { return Tapa ? Mathf.Max(35f, Toparlanma(u) + 20f) : EnAzIrtifa; }
+    public static bool AciUygun(UcusKontrol u) { return u.DalisDerece >= (Tapa ? 5f : EnAzAci) && u.DalisDerece <= EnCokAci; }
+    public static bool Pencere(UcusKontrol u) { return AciUygun(u) && u.Yukseklik >= AltSinir(u) && u.Yukseklik <= EnCokIrtifa; }
 }
 
 // Uçuş arayüzü: bilgiler köşelerde, ortada yalnız nişangâh.
@@ -30,7 +35,7 @@ public class UcusHUD : MonoBehaviour
 
     void Update()
     {
-        if (y == null) return; if (Girdi.Basildi("Olcum")) olcum = !olcum;
+        if (y == null) return; if (Girdi.Basildi("Olcum")) olcum = !olcum; if (Girdi.Basildi("Arayuz") && !Oyun.Durdu) { DonemHUD.Acik = !DonemHUD.Acik; if (DonemHUD.Acik) TakipKamerasi.KokpitSec(false); }
         ms = Mathf.Lerp(ms, Time.unscaledDeltaTime * 1000f, .05f); enKotu = Mathf.Max(enKotu, Time.unscaledDeltaTime * 1000f);
         if ((olcumSayac -= Time.unscaledDeltaTime) < 0f)
         {
@@ -49,7 +54,7 @@ public class UcusHUD : MonoBehaviour
     {
         if (Event.current.type != EventType.Repaint || y == null || Oyun.Ucak == null) return;
         GUI.depth = 10; Arayuz.Basla(); if (kam == null) kam = Camera.main;
-        if (!y.Bitti && !Oyun.Durdu) { if (Oyun.Ucak.Carpti) { Bilgi(); } else { Isaretler(); Nisan(); Kadranlar(); if (!TakipKamerasi.Icerde) Pusula(); Bilgi(); Uyarilar(); } }
+        if (!y.Bitti && !Oyun.Durdu) { if (Oyun.Ucak.Carpti) { Bilgi(); } else if (DonemHUD.Acik) { DonemHUD.Ciz(y, kam); Nisan(); Uyarilar(); } else { Isaretler(); Nisan(); Kadranlar(); if (!TakipKamerasi.Icerde) Pusula(); Bilgi(); Uyarilar(); } }
         if (Time.time - GorevYoneticisi.SonFoto < .28f) Arayuz.Dolgu(new Rect(0, 0, Arayuz.W, Arayuz.H), new Color(1f, 1f, 1f, .75f * (1f - (Time.time - GorevYoneticisi.SonFoto) / .28f)));
         if (olcum) { Rect r = new Rect(Arayuz.W - 560f, 330f, 520f, 300f); Arayuz.Panel(r); Arayuz.Yazi(new Rect(r.x + 18f, r.y + 14f, r.width - 30f, r.height - 20f), olcumYazisi, 23, Arayuz.Kagit, TextAnchor.UpperLeft, false); }
         Arayuz.Bitir();
@@ -79,7 +84,7 @@ public class UcusHUD : MonoBehaviour
         // Sağ alt: yükseklik, cephane, dalış
         if (!ic) Kadran(new Rect(W - 248f, H - 276f, 220f, 220f), "irtifa", aY, aK, true, Mathf.RoundToInt(u.Yukseklik) + " m");
         var s = y.Silah; Rect sr = panel.Sag(y, ic ? W - 28f : W - 262f, H - 28f);
-        if (s.BombaKapasite > 0 && u.DalisDerece > 12f && s.Bombalar > 0) { bool p = DalisGostergesi.Pencere(u); Arayuz.Yazi(new Rect(sr.xMax - 396f, sr.y - 42f, 396f, 32f), (p ? "BIRAK  " : u.Yukseklik < 120f ? "ÇOK ALÇAK  " : "DALIŞ  ") + Mathf.RoundToInt(u.DalisDerece) + "°  " + Mathf.RoundToInt(u.Yukseklik) + " m", 25, p ? Arayuz.Iyi : u.Yukseklik < 120f ? Arayuz.Tehlike : Arayuz.Kagit, TextAnchor.MiddleRight); }
+        if (s.BombaKapasite > 0 && u.DalisDerece > (s.TapaGecikmeli ? 5f : 12f) && s.Bombalar > 0) { float alt = DalisGostergesi.AltSinir(u); bool p = DalisGostergesi.Pencere(u); Arayuz.Yazi(new Rect(sr.xMax - 396f, sr.y - 42f, 396f, 32f), (p ? "BIRAK  " : u.Yukseklik < alt ? "ÇOK ALÇAK  " : "DALIŞ  ") + Mathf.RoundToInt(u.DalisDerece) + "°  " + Mathf.RoundToInt(u.Yukseklik) + " m", 25, p ? Arayuz.Iyi : u.Yukseklik < alt ? Arayuz.Tehlike : Arayuz.Kagit, TextAnchor.MiddleRight); }
     }
 
     void Pusula()
@@ -94,9 +99,9 @@ public class UcusHUD : MonoBehaviour
     void Bilgi()
     {
         // Sol üst: görev ve bölümün sayaçları. Sağ üst: süre ve puan.
-        int n = 0; foreach (var s in y.EkBilgi()) n++; float gy = Arayuz.Yukseklik(y.Gorev, 27, 400f); Rect r = new Rect(28f, 26f, 440f, 58f + gy + n * 29f); Arayuz.Panel(r);
+        int n = 1; foreach (var s in y.EkBilgi()) n++; float gy = Arayuz.Yukseklik(y.Gorev, 27, 400f); Rect r = new Rect(28f, 26f, 440f, 58f + gy + n * 29f); Arayuz.Panel(r);
         Arayuz.Yazi(new Rect(48f, 34f, 400f, 28f), "Bölüm " + y.No + " · " + Oyun.BolumAdlari[y.No], 21, Arayuz.Pirinc, TextAnchor.MiddleLeft, false); Arayuz.Yazi(new Rect(48f, 64f, 400f, gy + 4f), y.Gorev, 27, Arayuz.Kagit, TextAnchor.UpperLeft, false);
-        float k = 72f + gy; foreach (var s in y.EkBilgi()) { Arayuz.Yazi(new Rect(48f, k, 410f, 28f), s, 22, s == "IŞIKTASIN" ? Arayuz.Tehlike : new Color(.93f, .91f, .85f, .85f), TextAnchor.MiddleLeft, false); k += 29f; }
+        float k = 72f + gy; float yk = Oyun.Ucak.Yakit; Arayuz.Yazi(new Rect(48f, k, 410f, 28f), (yk < .2f ? "YAKIT AZ  %" : "Yakıt  %") + Mathf.CeilToInt(yk * 100f) + (y.Silah.BombaKapasite > 0 ? "   ·   Tapa  " + (y.Silah.TapaGecikmeli ? "2 sn" : "anında") : ""), 22, yk < .2f ? Arayuz.Tehlike : new Color(.93f, .91f, .85f, .85f), TextAnchor.MiddleLeft, false); k += 29f; foreach (var s in y.EkBilgi()) { Arayuz.Yazi(new Rect(48f, k, 410f, 28f), s, 22, s == "IŞIKTASIN" ? Arayuz.Tehlike : new Color(.93f, .91f, .85f, .85f), TextAnchor.MiddleLeft, false); k += 29f; }
         bool sure = y.SureVar || y is TrenGorevi && ((TrenGorevi)y).SureGoster; float x = Arayuz.W - 268f; r = new Rect(x, 26f, 240f, sure ? 128f : 62f); Arayuz.Panel(r); float py = 34f;
         if (sure) { int t = Mathf.CeilToInt(y.KalanSure); bool son = t <= 10 && !(y is TrenGorevi); Arayuz.Yazi(new Rect(x + 18f, 34f, 210f, 24f), y.SureAdi, 18, Arayuz.Pirinc, TextAnchor.MiddleLeft, false); Arayuz.Yazi(new Rect(x + 18f, 52f, 204f, 52f), (t / 60) + ":" + (t % 60).ToString("00"), son ? 50 : 44, son ? Arayuz.Tehlike : Arayuz.Kagit, TextAnchor.MiddleLeft, false); py = 104f; }
         Arayuz.Yazi(new Rect(x + 18f, py, 204f, 40f), "Puan  " + y.Cuzdan.Puan, 27, Arayuz.Kagit, TextAnchor.MiddleLeft, false);
@@ -112,7 +117,7 @@ public class UcusHUD : MonoBehaviour
         float a = Time.time - y.DuyuruZamani; if (a < 5f) Arayuz.Yazi(new Rect(m - 460f, yy, 920f, 44f), y.Duyuru, 30, new Color(.96f, .92f, .82f, Mathf.Clamp01((5f - a) * 1.5f)));
         if (u.Durum == UcusKontrol.Faz.Yerde && !u.Carpti && !u.KumandaKapali)
         {
-            string t = u.Hiz >= u.KalkisHizi ? "S ile burnu kaldır" : u.GazOrani < .9f && u.Hiz < 5f ? "Yukarı ok ile gaz ver" : "Hızlan: " + Mathf.RoundToInt(u.Hiz * 3.6f) + " / " + Mathf.RoundToInt(u.KalkisHizi * 3.6f) + " km/sa";
+            string t = u.Hiz >= u.KalkisHizi ? Girdi.Tus("Yunuslama", "negative") + " ile burnu kaldır" : u.GazOrani < .9f && u.Hiz < 5f ? Girdi.Tus("Gaz", "positive") + " ile gaz ver" : "Hızlan: " + Mathf.RoundToInt(u.Hiz * 3.6f) + " / " + Mathf.RoundToInt(u.KalkisHizi * 3.6f) + " km/sa";
             Arayuz.Yazi(new Rect(m - 400f, Arayuz.H - 120f, 800f, 48f), t, 34, u.Hiz >= u.KalkisHizi ? Arayuz.Iyi : Arayuz.Kagit);
         }
     }
@@ -135,7 +140,7 @@ public class UcusHUD : MonoBehaviour
     // Köşelerdeki panellerin üstüne işaret ve ok düşmesin: noktayı panelin en yakın iç kenarına iter
     static Vector2 Kacir(Vector2 q, float W, float H)
     {
-        bool sol = q.x < W / 2f, ust = q.y < H / 2f; float en = ust ? (sol ? 500f : 310f) : 585f, boy = ust ? (sol ? 295f : 175f) : sol && Oyun.Yonetici.No == 4 ? 375f : 300f; float ix = sol ? en - q.x : q.x - (W - en), iy = ust ? boy - q.y : q.y - (H - boy);
+        bool sol = q.x < W / 2f, ust = q.y < H / 2f; float en = ust ? (sol ? 500f : 310f) : 585f, boy = ust ? (sol ? 324f : 175f) : sol && Oyun.Yonetici.No == 4 ? 375f : 300f; float ix = sol ? en - q.x : q.x - (W - en), iy = ust ? boy - q.y : q.y - (H - boy);
         if (ix <= 0f || iy <= 0f) return q; if (ix < iy) q.x += sol ? ix : -ix; else q.y += ust ? iy : -iy; return q;
     }
     void Isaretler()

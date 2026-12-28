@@ -25,7 +25,7 @@ public class UcusKontrol : MonoBehaviour
     public Faz Durum { get; private set; } = Faz.Yerde;
     public float Hiz { get; private set; }
     public Vector3 HizVektoru { get { return hizYonu * Hiz; } }
-    public float GazOrani { get { return gaz; } }
+    public float GazOrani { get { return Yakit > 0f ? gaz : 0f; } }
     public float KalkisHizi { get { return veri.kalkisHizi; } }
     public float EnCokHiz { get { return veri.enCokHiz; } }
     public float Zemin { get; private set; }                 // altımızdaki arazi/su yüksekliği
@@ -41,6 +41,18 @@ public class UcusKontrol : MonoBehaviour
     public float DikeyHiz { get { return Durum == Faz.Yerde ? 0f : hizYonu.y * Hiz + havaAkimi.y; } }
     private Vector3 havaAkimi; private Transform model;
     public bool KumandaKapali { get; set; }
+    // 4. hafta bonusu: yakıt. Bölüm 1'de tam gazda 8 dakika yeter; üssün üstünden geçince dolar.
+    [SerializeField] private float yakitSuresi = 480f;
+    public float Yakit { get; private set; } = 1f;
+    public bool YakitBitti { get { return Yakit <= 0f; } }
+    public void YakitDoldur() { Yakit = 1f; }
+    public void YakitSuresiVer(float s) { yakitSuresi = s; }
+    public float AdimSuresi { get; set; } = -1f;             // komut kaydı oynatılırken kaydedilen adım
+    public bool DurgunHava { get; set; }                     // atölyede türbülans kapalı: kayıt birebir tekrarlanır
+    public Vector3 SonGirdi { get; private set; } public float SonGazGirdisi { get; private set; }      // bu karede gerçekten kullanılan girdi
+    public struct Hal { public Vector3 konum, yon, yumusak; public Quaternion donus; public float hiz, gaz, yuk, takim; public Faz faz; }
+    public Hal HalAl() { return new Hal { konum = transform.position, donus = transform.rotation, yon = hizYonu, yumusak = new Vector3(hYunuslama, hYatis, hSapma), hiz = Hiz, gaz = gaz, yuk = YukKatsayisi, takim = takim, faz = Durum }; }
+    public void HalVer(Hal h) { transform.SetPositionAndRotation(h.konum, h.donus); hizYonu = h.yon; hYunuslama = h.yumusak.x; hYatis = h.yumusak.y; hSapma = h.yumusak.z; Hiz = h.hiz; gaz = h.gaz; YukKatsayisi = h.yuk; takim = h.takim; Durum = h.faz; havaAkimi = Vector3.zero; }
     public bool Bot { get; set; }                            // otopilot kumandada
     public static event System.Action<string> Carpisti;
 
@@ -80,13 +92,15 @@ public class UcusKontrol : MonoBehaviour
     private void Update()
     {
         if (Carpti || Oyun.Durdu || veri == null) return;
-        float dt = Time.deltaTime;
+        float dt = AdimSuresi > 0f ? AdimSuresi : Time.deltaTime;
         if (!Bot)
         {
             if (KumandaKapali) GirdiVer(0f, 0f, 0f, 0f);
             else GirdiVer(Girdi.Eksen("Yunuslama"), Girdi.Eksen("Yatis"), Girdi.Eksen("Sapma"), Girdi.Eksen("Gaz"));
         }
+        SonGirdi = new Vector3(yunuslama, yatis, sapma); SonGazGirdisi = gazGirdisi;
         gaz = Mathf.Clamp01(gaz + gazGirdisi * gazDegisimi * dt);
+        Yakit = Mathf.Max(0f, Yakit - (.35f + .65f * gaz) * dt / yakitSuresi);
 
         float k = 1f - Mathf.Exp(-yumusatma * dt);           // ani sıçrama yerine kademeli yaklaşma
         hYunuslama = Mathf.Lerp(hYunuslama, yunuslama, k);
@@ -101,7 +115,7 @@ public class UcusKontrol : MonoBehaviour
     // Uzunlamasına denge: itki - sürükleme - yerçekiminin uçuş yönündeki payı
     private void HiziGuncelle(float dt, float ekSurukleme)
     {
-        float itki = veri.itki * gaz;
+        float itki = veri.itki * GazOrani;
         float surukleme = veri.itki * Hiz * Hiz / (veri.enCokHiz * veri.enCokHiz);
         float ivme = itki - surukleme - ekSurukleme - 9.81f * hizYonu.y * 0.85f;
         Hiz = Mathf.Clamp(Hiz + ivme * dt, 0f, veri.enCokHiz * 1.45f);
@@ -181,10 +195,10 @@ public class UcusKontrol : MonoBehaviour
         hizYonu = Vector3.Slerp(hizYonu, transform.forward, 1f - Mathf.Exp(-veri.tutunma * etki * dt)).normalized;
         // Türbülans: çok hafif, hıza bağlı titreşim
         float t = Time.time;
-        havaAkimi = Hava.Akim(transform.position, Oyun.Yonetici != null ? Oyun.Yonetici.No : 0, dt);
+        havaAkimi = DurgunHava ? Vector3.zero : Hava.Akim(transform.position, Oyun.Yonetici != null ? Oyun.Yonetici.No : 0, dt);
         if (Hava.Calkanti > .3f) TakipKamerasi.Sars((Hava.Calkanti - .3f) * dt * 1.6f * Mathf.PerlinNoise(t * 2.1f, 5f));
         Vector3 tur = new Vector3(Mathf.PerlinNoise(t * .7f, 0f) - .5f, Mathf.PerlinNoise(0f, t * .8f) - .5f, Mathf.PerlinNoise(t * .6f, 9f) - .5f);
-        transform.Rotate(new Vector3(tur.x, tur.y * .6f, tur.z * 2.2f) * (2.2f + 16f * Hava.Calkanti) * dt, Space.Self);
+        if (!DurgunHava) transform.Rotate(new Vector3(tur.x, tur.y * .6f, tur.z * 2.2f) * (2.2f + 16f * Hava.Calkanti) * dt, Space.Self);
 
         Vector3 once = transform.position;
         transform.position += (hizYonu * Hiz + cokme + havaAkimi) * dt;
@@ -220,8 +234,21 @@ public class UcusKontrol : MonoBehaviour
         if (mesafe < 0.001f) return false;
         int maske = (1 << Katman.Yapi) | (1 << Katman.Hedef);
         int n = Physics.SphereCastNonAlloc(once, govdeYaricapi * 0.7f, yon / mesafe, tampon, mesafe, maske, QueryTriggerInteraction.Ignore);
-        if (n > 0) { Cakil("Engele çarptın"); return true; }
-        return false;
+        if (n == 0) return false;
+        RaycastHit v = tampon[0]; for (int i = 1; i < n; i++) if (tampon[i].distance < v.distance) v = tampon[i];
+        if (Durum == Faz.Havada && v.distance > 0f && v.collider.gameObject.layer == Katman.Yapi && Kay(v, once, yon / mesafe)) return false;
+        Cakil("Engele çarptın"); return true;
+    }
+    // 5. hafta bonusu: yapıya sıyırarak değen uçak çakılmaz, yüzey boyunca kayar. 25 dereceden dik çarpma yine çakılmadır.
+    private float kaymaBekle;
+    private bool Kay(RaycastHit v, Vector3 once, Vector3 gidis)
+    {
+        Vector3 n = v.normal; if (Vector3.Dot(gidis, n) < -.42f) return false;
+        Vector3 hiz = hizYonu * Hiz; hiz -= Vector3.Project(hiz, n);                    // normale dik kalan bileşen: v -= Project(v, n)
+        transform.position = once + gidis * Mathf.Max(0f, v.distance - .05f) + n * .12f; Hiz = hiz.magnitude * .985f; hizYonu = hiz.normalized;
+        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(hizYonu, transform.up), .35f);
+        if (Time.time > kaymaBekle) { kaymaBekle = Time.time + .35f; Efekt.Kivilcim(v.point, n, 26, 22f); Ses.Cal("isabet", .9f, v.point, .7f); TakipKamerasi.Sars(.45f); var c = GetComponent<Saglik>(); if (c != null) c.Vur(7f); OlayKaydi.Yaz("sivirma"); }
+        return true;
     }
 
     public void Cakil(string neden)

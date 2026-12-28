@@ -130,11 +130,15 @@ public class Dunya : MonoBehaviour
     }
     public static readonly Vector2[] Mevziler2 = { new Vector2(-640f, 60f), new Vector2(560f, 420f), new Vector2(-420f, 900f), new Vector2(430f, 1080f) };
 
+    // Bölüm 2'de hareketli mevzinin gidip geldiği toprak yol
+    public static readonly Vector2[] AracYolu = { new Vector2(-70f, 960f), new Vector2(40f, 1010f), new Vector2(150f, 1000f), new Vector2(210f, 930f) };
+    static float YolaUzaklik(float x, float z) { float en = 1e9f; Vector2 p = new Vector2(x, z); for (int i = 0; i + 1 < AracYolu.Length; i++) { Vector2 a = AracYolu[i], d = AracYolu[i + 1] - a; en = Mathf.Min(en, (p - a - d * Mathf.Clamp01(Vector2.Dot(p - a, d) / d.sqrMagnitude)).magnitude); } return en; }
+
     static float YolMaskesi(int b, float x, float z)
     {
         float k = 0f;
         if (b <= 1) k = Kutu(x, z, 0f, -60f, 24f, 300f);
-        else if (b == 2) { k = Kutu(x, z, 0f, -1500f, 26f, 330f); foreach (var m in Mevziler2) k = Mathf.Max(k, Kutu(x, z, m.x, m.y, 26f, 26f)); }
+        else if (b == 2) { k = Kutu(x, z, 0f, -1500f, 26f, 330f); foreach (var m in Mevziler2) k = Mathf.Max(k, Kutu(x, z, m.x, m.y, 26f, 26f)); k = Mathf.Max(k, 1f - Yumusak(3f, 9f, YolaUzaklik(x, z))); }
         else if (b == 3) k = Kutu(x, z, -620f, -900f, 26f, 330f);
         else if (b == 4) k = Mathf.Max(1f - Yumusak(5f, 13f, Mathf.Abs(x - RayX(z))), Kutu(x, z, RayX(-2050f) + 210f, -2050f, 26f, 350f));
         return k;
@@ -498,7 +502,7 @@ public class Dunya : MonoBehaviour
     static bool AcikAlan(int b, float x, float z)
     {
         if (b <= 1) return Mathf.Abs(x) < 110f && z > -520f && z < 420f || Mathf.Abs(x - 520f) < 40f && Mathf.Abs(z - 820f) < 40f || Mathf.Abs(x + 600f) < 70f && Mathf.Abs(z - 550f) < 70f;
-        if (b == 2) { if (Mathf.Abs(x) < 120f && z < -1000f && z > -2050f) return true; foreach (var m in Mevziler2) if ((m - new Vector2(x, z)).sqrMagnitude < 90f * 90f) return true; return false; }
+        if (b == 2) { if (Mathf.Abs(x) < 120f && z < -1000f && z > -2050f) return true; foreach (var m in Mevziler2) if ((m - new Vector2(x, z)).sqrMagnitude < 90f * 90f) return true; return YolaUzaklik(x, z) < 22f; }
         if (b == 3) return Mathf.Abs(x + 620f) < 120f && z < -420f && z > -1500f || Mathf.Abs(z - 300f) < 60f && Mathf.Abs(x) < 480f;
         if (b == 4) return Mathf.Abs(x - RayX(z)) < 26f || Mathf.Abs(x - RayX(-2050f) - 210f) < 110f && z < -1500f && z > -2600f;
         return z > -120f && Mathf.Abs(x) < 900f;

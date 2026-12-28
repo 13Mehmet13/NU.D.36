@@ -20,7 +20,7 @@ public static class Kurulum
     public static void Hepsi()
     {
         AssetDatabase.Refresh(); Directory.CreateDirectory(M); Directory.CreateDirectory(R + "Prefab"); Directory.CreateDirectory(R + "Ucaklar");
-        Dokular(); Malzemeler(); Modeller(); OnYapimlar(); Defterler(); Sahneler(); Ayarlar(); AssetDatabase.SaveAssets(); Debug.Log("KURULUM TAMAM");
+        Dokular(); Malzemeler(); Modeller(); DonemArayuzu(); OnYapimlar(); Defterler(); Sahneler(); Ayarlar(); AssetDatabase.SaveAssets(); Debug.Log("KURULUM TAMAM");
     }
 
     static void Dokular()
@@ -92,6 +92,8 @@ public static class Kurulum
         Color b = Color.white; Lit("govde_kirmizi", new Color(.34f, .03f, .022f), 0f, .4f); Lit("kanat_krem", new Color(.72f, .66f, .5f), 0f, .55f); Lit("motor_metal", new Color(.23f, .23f, .24f), .9f, .42f); Lit("celik", new Color(.45f, .46f, .48f), .95f, .35f); Lit("pirinc", new Color(.55f, .38f, .14f), 1f, .35f); Lit("lastik", new Color(.012f, .012f, .012f), 0f, .85f); Lit("deri", new Color(.1f, .045f, .02f), 0f, .6f);
         Lit("koyu", new Color(.02f, .02f, .022f), .2f, .6f); Lit("kadran", new Color(.86f, .83f, .72f), 0f, .5f); Lit("kamuflaj", new Color(.12f, .15f, .07f), 0f, .7f); Lit("kamuflaj2", new Color(.42f, .33f, .22f), 0f, .8f, "ahsap", 1.6f); Lit("gri", new Color(.20f, .23f, .25f), .1f, .55f); Lit("gri_koyu", new Color(.08f, .10f, .11f), .2f, .6f); Lit("alt_mavi", new Color(.35f, .48f, .55f), 0f, .55f);
         Lit("pas", new Color(.62f, .5f, .45f), .35f, .75f, "pas", 1.5f); Lit("tas", new Color(.80f, .74f, .66f), 0f, .9f, "tas", 7f); Lit("siva", new Color(.72f, .66f, .54f), 0f, .92f, "kum", 2.2f); Lit("kiremit", new Color(.30f, .07f, .035f), 0f, .8f); Lit("ahsap", new Color(.62f, .5f, .4f), 0f, .7f, "ahsap", 2f); Lit("balast", new Color(.62f, .6f, .57f), 0f, .95f, "cakil", 2.4f);
+        var at = Lit("Atki", new Color(.90f, .87f, .79f), 0f, .62f); at.SetFloat("_Cull", 2f); at.doubleSidedGI = false; at.SetTexture("_BumpMap", D("Doku/kum_normal.jpg")); at.EnableKeyword("_NORMALMAP"); at.SetFloat("_BumpScale", .35f);
+        var vm = Lit("VektorMermi", new Color(1f, .45f, .10f), 0f, .4f); vm.EnableKeyword("_EMISSION"); vm.SetColor("_EmissionColor", new Color(5f, 1.6f, .3f)); vm.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         var i = Lit("isik", new Color(1f, .92f, .65f), 0f, .3f); i.EnableKeyword("_EMISSION"); i.SetColor("_EmissionColor", new Color(4f, 3.1f, 1.7f)); i.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         var cam = Lit("cam", new Color(.55f, .66f, .70f, .16f), 0f, .04f); Saydam(cam, false); cam.SetColor("_BaseColor", new Color(.62f, .72f, .75f, .05f)); cam.SetFloat("_Cull", 0f); cam.SetFloat("_BlendModePreserveSpecular", 1f); cam.SetFloat("_SrcBlend", 1f); cam.EnableKeyword("_ALPHAPREMULTIPLY_ON");
         var kd = Lit("Kadran", Color.white, 0f, .55f); kd.EnableKeyword("_EMISSION"); kd.SetFloat("_Cull", 0f); kd.SetColor("_EmissionColor", Color.white * .1f); kd.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
@@ -135,6 +137,14 @@ public static class Kurulum
         }
     }
 
+    // 4. haftanın görselleri: Assets/UI. Pusula şeridi döşenir (Repeat), diğerleri kenarda durur (Clamp)
+    static void DonemArayuzu()
+    {
+        Texture2D T(string ad) { string y = "Assets/UI/" + ad + ".png"; var i = (TextureImporter)AssetImporter.GetAtPath(y); i.textureType = TextureImporterType.Default; i.sRGBTexture = true; i.alphaIsTransparency = true; i.mipmapEnabled = true; i.npotScale = TextureImporterNPOTScale.None; i.maxTextureSize = 2048; i.wrapMode = ad == "pusula-serit" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; i.textureCompression = TextureImporterCompression.CompressedHQ; i.SaveAndReimport(); return AssetDatabase.LoadAssetAtPath<Texture2D>(y); }
+        const string Y = R + "DonemGorselleri.asset"; var d = AssetDatabase.LoadAssetAtPath<DonemGorselleri>(Y); if (d == null) { d = ScriptableObject.CreateInstance<DonemGorselleri>(); AssetDatabase.CreateAsset(d, Y); }
+        d.cerceve = T("hud-cerceve"); d.hiz = T("gosterge-hiz"); d.yukseklik = T("gosterge-yukseklik"); d.ibre = T("gosterge-ibre"); d.yuva = T("gaz-kolu-yuva"); d.topuz = T("gaz-kolu-topuz"); d.pusula = T("pusula-serit"); d.isaretler = T("hedef-isaretleri"); d.dugmeler = T("dugme-seti"); d.tablo = T("puan-tablosu"); d.arkaplan = T("menu-arkaplan"); EditorUtility.SetDirty(d);
+    }
+
     static void Deger(Component c, string alan, float v) { var s = new SerializedObject(c); s.FindProperty(alan).floatValue = v; s.ApplyModifiedPropertiesWithoutUndo(); }
     static void OnYapim(string ad, System.Action<GameObject> kur, bool sar = false)
     {
@@ -148,6 +158,7 @@ public static class Kurulum
         OnYapim("DusmanAvci", g => { Kutu(g, new Vector3(0f, .2f, -.2f), new Vector3(1.6f, 2f, 8.6f)); Kutu(g, new Vector3(0f, -.2f, .4f), new Vector3(9.6f, .9f, 2.4f)); Can(g, 44f, 1f); g.AddComponent<Radar>(); g.AddComponent<DusmanAvci>(); }, true);
         OnYapim("Ucaksavar", g => { Kutu(g, new Vector3(0f, 1.2f, 0f), new Vector3(5f, 2.6f, 5f)); Can(g, 60f, 1f); g.AddComponent<Radar>(); g.AddComponent<UcaksavarMevzii>(); });
         OnYapim("Tank", g => { Kutu(g, new Vector3(0f, 1.15f, 0f), new Vector3(3.1f, 2.3f, 5.6f)); Can(g, 100f, 0f); g.AddComponent<Tank>(); });
+        OnYapim("Yari_Paletli", g => { Kutu(g, new Vector3(0f, 1.3f, .2f), new Vector3(2.5f, 2.6f, 5.6f)); Can(g, 60f, 1f); g.AddComponent<Radar>(); var m = g.AddComponent<UcaksavarMevzii>(); Deger(m, "namluYuksekligi", 2.5f); g.AddComponent<HareketliMevzi>(); });
         OnYapim("Gemi", g => { Kutu(g, new Vector3(0f, 1.4f, 0f), new Vector3(7.2f, 4.6f, 18.4f)); Can(g, 100f, 2.5f); g.AddComponent<CikarmaGemisi>(); });
     }
 
@@ -166,7 +177,7 @@ public static class Kurulum
     {
         var l = new List<EditorBuildSettingsScene>();
         void Yap(string ad, System.Action<GameObject> kur) { var s = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var g = new GameObject("Yonetici"); kur(g); string y = "Assets/Scenes/" + ad + ".unity"; EditorSceneManager.SaveScene(s, y); l.Add(new EditorBuildSettingsScene(y, true)); }
-        Yap("Kapak", g => g.AddComponent<Kapak>()); Yap("Bolum1", g => g.AddComponent<GorevYoneticisi>().No = 1); Yap("Bolum2", g => g.AddComponent<SeviyeYoneticisi>().No = 2); Yap("Bolum3", g => g.AddComponent<GeceYoneticisi>().No = 3); Yap("Bolum4", g => g.AddComponent<TrenGorevi>().No = 4); Yap("Bolum5", g => g.AddComponent<Bolum5>().No = 5); Yap("Hafta1", g => g.AddComponent<Atolye>().Hafta = 1); Yap("Hafta2", g => g.AddComponent<Atolye>().Hafta = 2);
+        Yap("Kapak", g => g.AddComponent<Kapak>()); Yap("Bolum1", g => g.AddComponent<GorevYoneticisi>().No = 1); Yap("Bolum2", g => g.AddComponent<SeviyeYoneticisi>().No = 2); Yap("Bolum3", g => g.AddComponent<GeceYoneticisi>().No = 3); Yap("Bolum4", g => g.AddComponent<TrenGorevi>().No = 4); Yap("Bolum5", g => g.AddComponent<Bolum5>().No = 5); Yap("Hafta1", g => g.AddComponent<Atolye>().Hafta = 1); Yap("Hafta2", g => g.AddComponent<Atolye>().Hafta = 2); Yap("Hafta3", g => g.AddComponent<PilotKoltugu>());
         EditorBuildSettings.scenes = l.ToArray(); GriKutu();
     }
 

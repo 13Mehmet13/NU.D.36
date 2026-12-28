@@ -44,7 +44,7 @@ public abstract class BolumYoneticisi : MonoBehaviour
     public BotKomutu Bot = new BotKomutu();
     protected UcusKontrol ucak; protected float hasarToplam; protected Vector3 us; private float arkadaSes, sinirSuresi, vurulmaSesi; private TakipKamerasi kamera;
     private Ses.Dongu motor, ruzgar; private PervaneDondur pervane; private float duman; private static readonly List<DusmanAvci> avcilar = new List<DusmanAvci>();
-    private bool vuruldu;
+    private bool vuruldu, yakitUyarisi;
     public float DisariSuresi { get { return sinirSuresi; } }
 
     protected abstract void Kur();
@@ -79,7 +79,7 @@ public abstract class BolumYoneticisi : MonoBehaviour
         var rb = g.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false;      // tetikleyiciler için gerekli
         var k = g.AddComponent<SphereCollider>(); k.radius = 2.4f;
         Can = g.AddComponent<Saglik>(); Can.Ayarla(v.can);
-        ucak = g.AddComponent<UcusKontrol>(); Oyun.Ucak = ucak;
+        g.AddComponent<CanYazisi>(); ucak = g.AddComponent<UcusKontrol>(); Oyun.Ucak = ucak; ucak.YakitSuresiVer(No >= 4 ? 1500f : No > 1 ? 720f : 480f);   // uzun görevlere ek depoyla çıkılır
         Silah = g.AddComponent<Silahlar>(); veri = v; var m = ModelKur();
         // Gerçek motor kaydı iki katmanlıdır: rölanti ve tam gaz. Kokpitte kaporta sesi boğar.
         var sm = new GameObject("MotorSesi"); sm.transform.SetParent(g.transform, false); motorAlcak = Ses.DonguBaslat(sm, v.motorSesi + "_alcak", 0f, 0f); motor = Ses.DonguBaslat(sm, v.motorSesi, 0f, 0f); bogma = sm.AddComponent<AudioLowPassFilter>();
@@ -90,7 +90,7 @@ public abstract class BolumYoneticisi : MonoBehaviour
         cam.farClipPlane = 14000f; cam.nearClipPlane = .4f; cam.allowHDR = true;
         var ek = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(cam); ek.renderPostProcessing = true; ek.antialiasing = UnityEngine.Rendering.Universal.AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         kamera = c.AddComponent<TakipKamerasi>(); kamera.Kur(ucak, m); kamera.ModelDegisti(m, m.GetComponentInChildren<Kokpit>());
-        ucak.gameObject.AddComponent<Otopilot>();
+        ucak.gameObject.AddComponent<Otopilot>(); if (Oyun.TestModu) { DonemHUD.Acik = Oyun.Arguman("-donem") != null; Silah.TapaGecikmeli = Oyun.Arguman("-tapa") != null; }
     }
     private UcakVerisi veri; private Ses.Dongu motorAlcak; private AudioLowPassFilter bogma; private Transform govde; private float devir = .1f;
     // Görünen uçak: her canlanmada sağlam hâliyle yeniden kurulur
@@ -134,6 +134,12 @@ public abstract class BolumYoneticisi : MonoBehaviour
         Isaretler.Add(new Isaret { tur = Isaret.Tur.Dusman, yer = () => m.transform.position + Vector3.up * 3f, gecerli = () => !s.Olu && m.Etkin, yazi = () => "", menzil = 1100f });
         return m;
     }
+    // 5. hafta bonusu: yarı paletli araçtaki mevzi yol boyunca gezer, uçağı görünce durup ateş eder
+    protected UcaksavarMevzii HareketliMevziKur(Vector2[] yol, SesDinleyici kulak)
+    {
+        var g = Dusman("Yari_Paletli", Dunya.Yere(yol[0].x, yol[0].y), 0f); var m = g.GetComponent<UcaksavarMevzii>(); m.Kulak = kulak; g.GetComponent<HareketliMevzi>().Yol = yol; var s = g.GetComponent<Saglik>();
+        Isaretler.Add(new Isaret { tur = Isaret.Tur.Dusman, yer = () => m.transform.position + Vector3.up * 3.6f, gecerli = () => !s.Olu, yazi = () => "Hareketli mevzi", menzil = 1100f }); return m;
+    }
     protected SesDinleyici KulakKur(float x, float z)
     {
         var g = Dunya.Koy("Dinleyici", Dunya.Yere(x, z), 0f, Katman.Hedef); var s = g.AddComponent<Saglik>(); s.Ayarla(60f); var d = g.AddComponent<SesDinleyici>();
@@ -166,6 +172,8 @@ public abstract class BolumYoneticisi : MonoBehaviour
         float d = new Vector2(ucak.transform.position.x, ucak.transform.position.z).magnitude;
         sinirSuresi = d > 3500f || ucak.transform.position.y > 1500f ? sinirSuresi + Time.deltaTime : 0f;
         if (sinirSuresi > 14f) { Kaybet("Görev bölgesinden ayrıldın"); return; }
+        if (ucak.Durum == UcusKontrol.Faz.Havada && ucak.Yakit < .92f && us != Vector3.zero && UsBolgesinde() && ucak.Yukseklik < 180f) { ucak.YakitDoldur(); Ses.Cal("tik", 1f); Duyur("Yakıt dolduruldu"); OlayKaydi.Yaz("yakit"); }
+        if (ucak.YakitBitti && !yakitUyarisi) { yakitUyarisi = true; Duyur("Yakıt bitti: motor sustu, süzülerek inecek yer ara"); } else if (!ucak.YakitBitti) yakitUyarisi = false;
         if (SureVar && (KalanSure -= Time.deltaTime) <= 0f) { KalanSure = 0f; SureBitti(); if (Bitti) return; }
         Guncelle();
     }
@@ -184,7 +192,7 @@ public abstract class BolumYoneticisi : MonoBehaviour
 
     private void Carpti(string neden) { if (Bitti) return; if (YenidenDogabilir) { Invoke("Dogur", 3.4f); return; } Kaybet(neden); }
     protected virtual void Dogur() { }
-    protected void Canlandir() { vuruldu = false; Can.Doldur(); ModelKur(); }
+    protected void Canlandir() { vuruldu = false; Can.Doldur(); ucak.YakitDoldur(); ModelKur(); }
     public string AcilanUcak { get; private set; } = "";
     public bool Vuruldu { get { return vuruldu; } }
 

@@ -15,6 +15,8 @@ YUZEY = {
     "lastik": ((0.018, 0.017, 0.016), 0.0, 0.86, "lastik"),
     "ahsap": ((0.20, 0.085, 0.030), 0.0, 0.28, "ahsap"),
     "deri": ((0.13, 0.052, 0.022), 0.0, 0.55, "deri"),
+    "kask_deri": ((0.052, 0.026, 0.015), 0.0, 0.50, "deri_ince"), "mont_deri": ((0.066, 0.038, 0.022), 0.0, 0.56, "deri_ince"),
+    "yun": ((0.40, 0.33, 0.235), 0.0, 0.95, "yun"), "ipek": ((0.66, 0.63, 0.56), 0.0, 0.52, "ipek"), "bez": ((0.155, 0.125, 0.070), 0.0, 0.85, "bez"),
     "koyu": ((0.018, 0.018, 0.020), 0.1, 0.62, "boya"),
     "kadran": ((0.80, 0.77, 0.66), 0.0, 0.5, "ciplak"),
     "kamuflaj": ((0.082, 0.098, 0.050), 0.0, 0.62, "kamuflaj"),
@@ -107,6 +109,14 @@ def yuzey_kur(m, ad, ucak):
         dl = d.ek("ShaderNodeTexWave", bands_direction="X"); dl.inputs["Scale"].default_value = 7; dl.inputs["Distortion"].default_value = 5; dl.inputs["Detail"].default_value = 4; d.bag(d.ger(P, 6, 1.5, .55), dl.inputs[0]); renk = d.kar(dl.outputs[1], tuple(c * .55 for c in rgb), tuple(c * 1.5 for c in rgb)); yuk = d.mat("MULTIPLY", dl.outputs[1], .12); renk = d.kar(d.mat("MULTIPLY", KENAR, .5), renk, (.36, .23, .12))
     elif desen == "deri":
         v = d.ek("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value = 170; d.bag(P, v.inputs["Vector"]); yuk = d.mat("MULTIPLY", v.outputs[0], .5); renk = d.kar(d.mat("MULTIPLY", KENAR, .55), renk, (.26, .13, .07))
+    elif desen == "deri_ince":                             # yıpranmış ince deri: küçük gözenek, kırışık, kenarda açılmış renk
+        v = d.ek("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value = 620; d.bag(P, v.inputs["Vector"]); kiris = d.esik(d.mat("ABSOLUTE", d.mat("SUBTRACT", d.gur(d.ger(P, 34, 34, 60), 1, 5), .5)), .030, .0)
+        yuk = d.mat("SUBTRACT", d.mat("ADD", d.mat("MULTIPLY", v.outputs[0], .16), d.mat("MULTIPLY", d.gur(P, 30, 4), .55)), d.mat("MULTIPLY", kiris, .09)); asin = d.mat("MULTIPLY", d.esik(d.gur(P, 22, 6, .7), .48, .72), .55)
+        renk = d.kar(asin, renk, tuple(min(1, c * 2.3) for c in rgb)); renk = d.kar(d.mat("MULTIPLY", KENAR, .6), renk, tuple(min(1, c * 3.4) for c in rgb)); renk = d.kar(d.mat("MULTIPLY", kiris, .12), renk, tuple(c * .4 for c in rgb)); puruz = d.mat("ADD", puruz, d.mat("MULTIPLY", asin, .22))
+    elif desen == "yun":
+        t1 = d.gur(P, 330, 4, .7); renk = d.kar(d.esik(t1, .36, .66), tuple(c * .42 for c in rgb), tuple(min(1, c * 1.45) for c in rgb)); yuk = d.mat("MULTIPLY", t1, 1.3)
+    elif desen in ("ipek", "bez"):
+        sk = 5200 if desen == "ipek" else 2600; dk = d.mat("MULTIPLY", d.mat("SINE", d.mat("MULTIPLY", d.mat("ADD", X, Y), sk)), d.mat("SINE", d.mat("MULTIPLY", Z, sk))); yuk = d.mat("ADD", d.mat("MULTIPLY", dk, .05 if desen == "ipek" else .16), d.mat("MULTIPLY", orta, .25)); renk = d.kar(d.mat("MULTIPLY", d.esik(orta, .5, .75), .22), renk, tuple(c * .62 for c in rgb))
     elif desen == "lastik":
         renk = d.kar(d.mat("MULTIPLY", d.esik(orta, .45, .7), .6), renk, (.095, .080, .062)); yuk = d.mat("MULTIPLY", d.cizgi(d.mat("ARCTAN2", Z, Y), .16, .02), .5)
     elif desen == "ciplak":

@@ -64,15 +64,16 @@ public class Bolum5 : BolumYoneticisi
         if (ucak.Carpti) return; Vector3 p = ucak.transform.position; for (int i = nokta + 1; i < 3; i++) if (p.z > NoktaZ[i]) { nokta = i; Duyur("Kayıt noktası: " + NoktaAdi[i]); OlayKaydi.Yaz("kayit_noktasi", NoktaAdi[i]); }
         if (!koyda && p.z > -250f) { koyda = true; Duyur("Kartal Koyu: gemileri çıkarma yapamadan durdur"); for (int i = 0; i < 4; i++) GemiCagir(i); }
         if (koyda) { Gorev = Silah.Bombalar == 0 ? "Gemileri makineliyle vur ya da göldeki iskelenin üstünden ikmal al" : "Çıkarma gemilerini durdur"; for (int i = 0; i < 4; i++) if (rihtim[i] == null && gelen < ToplamGemi && Time.time - bosalma[i] > 50f) GemiCagir(i); }
-        ikmalBekle -= Time.deltaTime; Vector3 f = p - iskele; if (ikmalBekle < 0f && Mathf.Abs(f.x) < 170f && Mathf.Abs(f.z) < 190f && ucak.Yukseklik < 170f && (Silah.Bombalar < Silah.BombaKapasite || Silah.Mermi < Silah.MermiKapasite - 200)) { ikmalBekle = 6f; Silah.Ikmal(); Ses.Cal("tik", 1f); Duyur("İkmal: mermi ve bomba dolu"); OlayKaydi.Yaz("ikmal"); }
+        ikmalBekle -= Time.deltaTime; Vector3 f = p - iskele; if (ikmalBekle < 0f && Mathf.Abs(f.x) < 170f && Mathf.Abs(f.z) < 190f && ucak.Yukseklik < 170f && (Silah.Bombalar < Silah.BombaKapasite || Silah.Mermi < Silah.MermiKapasite - 200 || ucak.Yakit < .7f)) { ikmalBekle = 6f; Silah.Ikmal(); ucak.YakitDoldur(); Ses.Cal("tik", 1f); foreach (var g in rihtim) if (g != null) g.Oyala(45f); Duyur(koyda ? "İkmal tamam: kıyı topçusu çıkarmayı 45 saniye durdurdu" : "İkmal: mermi, bomba ve yakıt dolu"); OlayKaydi.Yaz("ikmal"); }
     }
-    CikarmaGemisi hedefGemi;
+    CikarmaGemisi hedefGemi; bool botIkmal; float botBos; int botCephane;
     public override void BotGuncelle()
     {
         Vector3 p = ucak.transform.position;
         if (!koyda) { float z = p.z + 170f; Bot.Gec(new Vector3(z < -600f ? Dunya.GecitX(z) * (z < -900f ? 1f : (z + 600f) / -300f) : 0f, Dunya.ZeminYuksekligi(new Vector3(Dunya.GecitX(z), 0f, z)) + 110f, z)); return; }
         CikarmaGemisi en = hedefGemi != null && hedefGemi.Durum != CikarmaGemisi.Hal.Batti && hedefGemi.Durum != CikarmaGemisi.Hal.Cekil ? hedefGemi : null; float d = 1e9f; if (en == null) foreach (var g in rihtim) if (g != null) { float u = Vector3.Distance(g.transform.position, p) + (g.Durum == CikarmaGemisi.Hal.Indir ? -700f : g.Durum == CikarmaGemisi.Hal.Cekil ? 900f : g.Durum == CikarmaGemisi.Hal.Yanas ? -300f : 0f); if (u < d) { d = u; en = g; } }
         hedefGemi = en; if (en == null) { Bot.Gec(new Vector3(0f, 200f, 700f)); return; }
-        bool tur = Silah.Bombalar == 0 && Silah.Mermi < 60 && Silah.Roketler == 0; if (tur) Bot.Gec(iskele + Vector3.up * 90f); else if (Silah.Bombalar > 0) Bot.Bombala(en.transform.position + Vector3.up, en.Durum == CikarmaGemisi.Hal.Yanas ? en.transform.forward * 11f : Vector3.zero); else if (Silah.Mermi > 0) Bot.Vur(en.transform.position + Vector3.up * 1.4f + (en.Durum == CikarmaGemisi.Hal.Yanas ? en.transform.forward * 8f : Vector3.zero), Vector3.zero); else Bot.Gec(iskele + Vector3.up * 90f);
+        int cephane = Silah.Mermi + Silah.Roketler * 1000; if (Silah.Bombalar > 0) { botIkmal = false; botBos = 0f; } else { botBos = cephane != botCephane ? 0f : botBos + Time.deltaTime; if (botBos > 40f || Silah.Mermi < 60 && Silah.Roketler == 0) botIkmal = true; } botCephane = cephane;      // bomba bitince roket ve makineli; 40 saniye atış fırsatı çıkmazsa iskeleye
+        if (botIkmal) Bot.Gec(iskele + Vector3.up * 90f); else if (Silah.Bombalar > 0) Bot.Bombala(en.transform.position + Vector3.up, en.Durum == CikarmaGemisi.Hal.Yanas ? en.transform.forward * 11f : Vector3.zero); else if (Silah.Mermi > 0) Bot.Vur(en.transform.position + Vector3.up * 1.4f + (en.Durum == CikarmaGemisi.Hal.Yanas ? en.transform.forward * 8f : Vector3.zero), Vector3.zero); else Bot.Gec(iskele + Vector3.up * 90f);
     }
 }

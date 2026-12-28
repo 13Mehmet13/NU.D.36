@@ -10,6 +10,9 @@ public class UcaksavarMevzii : MonoBehaviour
     [SerializeField] private float cokAlcak = 15f, etkiliTavan = 460f;   // m: ölüm bandı ikisinin arası
     [SerializeField] private float bandDisiSacilma = 0.10f, taban = 0.017f;
 
+    [SerializeField] private float namluYuksekligi = 2.2f;
+    public Transform Kundak { get { return taret; } }
+    public bool Tehdit { get; private set; }                          // hedefi görüyor ya da duyuyor
     public SesDinleyici Kulak;
     public bool IsikGerekli;                    // gece: yalnız ışıldak yakaladığında ateş eder
     public bool Etkin = true;
@@ -34,7 +37,7 @@ public class UcaksavarMevzii : MonoBehaviour
 
     private void Update()
     {
-        AtesEdiyor = false;
+        AtesEdiyor = Tehdit = false;
         if (saglik.Olu)
         {
             if (taret) taret.localRotation = Quaternion.RotateTowards(taret.localRotation, Quaternion.Euler(24f, taret.localEulerAngles.y, 0f), 30f * Time.deltaTime);
@@ -46,9 +49,10 @@ public class UcaksavarMevzii : MonoBehaviour
         bool goz = radar.Goruyor && (!IsikGerekli || Isildak.UcakIsikta);
         bool kulak = !goz && Kulak != null && Kulak.Duyuyor && Vector3.Distance(transform.position, Kulak.DuyulanKonum) < radar.Menzil;
         if (!goz && !kulak) return;
+        Tehdit = true;
 
         Vector3 nisan = goz ? u.transform.position : Kulak.DuyulanKonum;
-        Vector3 namlu = transform.position + Vector3.up * 2.2f;
+        Vector3 namlu = transform.position + transform.up * namluYuksekligi;
         if (goz) nisan += u.HizVektoru * (Vector3.Distance(namlu, nisan) / mermiHizi) * 0.94f;      // öncü atış
         Vector3 yon = (nisan - namlu).normalized;
         Quaternion hedef = Quaternion.LookRotation(yon) * Quaternion.Euler(20f, 0f, 0f);            // model namlusu 20° yukarı bakar

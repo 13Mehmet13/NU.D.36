@@ -82,7 +82,8 @@ public class Bomba : MonoBehaviour
 {
     public const float PatlamaYaricapi = 38f, Hasar = 260f, ParcaTesiri = 120f;
     static ObjectPool<Bomba> havuz;
-    Vector3 hiz;
+    Vector3 hiz; float gecikme, sayac; bool saplandi; Vector3 saplanma;
+    public const float TapaSuresi = 2f;                                      // 5. hafta bonusu: alçak bombardımanın çözümü
     public static event Action<Vector3> Patladi;
 
     public static void HavuzKur()
@@ -92,9 +93,9 @@ public class Bomba : MonoBehaviour
             b => b.gameObject.SetActive(true), b => b.gameObject.SetActive(false), b => { if (b) Destroy(b.gameObject); }, false, 4, 16);
     }
 
-    public static void Birak(Vector3 konum, Vector3 hizVektoru)
+    public static void Birak(Vector3 konum, Vector3 hizVektoru, bool gecikmeli = false)
     {
-        var b = havuz.Get();
+        var b = havuz.Get(); b.gecikme = gecikmeli ? TapaSuresi : 0f; b.saplandi = false;
         b.transform.SetPositionAndRotation(konum, Quaternion.LookRotation(hizVektoru)); b.hiz = hizVektoru;
         Ses.Cal("bomba_birak", .6f);
         OlayKaydi.Yaz("bomba");
@@ -103,6 +104,7 @@ public class Bomba : MonoBehaviour
     void FixedUpdate()
     {
         float dt = Time.fixedDeltaTime;
+        if (saplandi) { if ((sayac -= dt) <= 0f) Patlat(saplanma); return; }
         hiz += Physics.gravity * dt;                 // yarı örtük Euler: ÖNCE hız, SONRA konum
         Vector3 adim = hiz * dt; RaycastHit v;
         bool deg = Physics.Raycast(transform.position, adim.normalized, out v, adim.magnitude, Katman.BizimMermi, QueryTriggerInteraction.Ignore);
@@ -110,6 +112,14 @@ public class Bomba : MonoBehaviour
         bool su = !deg && Dunya.SuVar && yer.y <= 0f;
         if (!deg && !su) { transform.position = yer; transform.forward = adim.normalized; return; }
         if (su) { yer.y = 0f; Efekt.Su(yer, 7f, 40); Ses.Cal("su", .9f, yer); }
+        if (gecikme > 0f)
+        {   // gecikmeli tapa: bomba saplanır, uçak parça tesirinden uzaklaşınca patlar
+            saplandi = true; sayac = gecikme; saplanma = yer; transform.position = yer; if (!su) { Efekt.Toz(yer, 2.4f, 12); Ses.Cal("isabet", .7f, yer, .6f); } return;
+        }
+        Patlat(yer);
+    }
+    void Patlat(Vector3 yer)
+    {
         Patlama.Yarat(yer, PatlamaYaricapi, Hasar, 1 << Katman.Hedef);
         if (Oyun.Ucak != null)
         {
@@ -242,6 +252,7 @@ public class Silahlar : MonoBehaviour
     public int MermiKapasite { get { return ucus.Veri.mermi; } }
     public int BombaKapasite { get { return ucus.Veri.bomba; } }
     public static event Action<Vector3> AtesEdildi;     // yakındaki avcılar sesi duyar
+    public bool TapaGecikmeli { get; set; }
     public bool BotAtes, BotBomba;
     UcusKontrol ucus; Transform model; float bekle, haberBekle; int namlu;
 
@@ -261,6 +272,7 @@ public class Silahlar : MonoBehaviour
         bool insan = !ucus.Bot && !ucus.KumandaKapali;
         bekle -= Time.deltaTime; haberBekle -= Time.deltaTime;
         bool ates = insan ? Girdi.Basili("Ates") : BotAtes;
+        if (insan && BombaKapasite > 0 && Girdi.Basildi("Tapa")) { TapaGecikmeli = !TapaGecikmeli; Ses.Cal("tik", .9f); if (Oyun.Yonetici != null) Oyun.Yonetici.Duyur(TapaGecikmeli ? "Tapa: 2 saniye gecikmeli (alçaktan bırakabilirsin)" : "Tapa: çarpınca patlar"); }
         AtisSesi(ates && Mermi > 0);
         while (ates && Mermi > 0 && bekle <= 0f) { bekle += .05f; if (bekle < -.1f) bekle = 0f; Atis(); }
         if (bekle < 0f) bekle = 0f;
@@ -268,7 +280,7 @@ public class Silahlar : MonoBehaviour
         if ((insan ? Girdi.Basildi("Bomba") : BotBomba) && Bombalar > 0)
         {
             BotBomba = false; Bombalar--;
-            global::Bomba.Birak(transform.position - transform.up * 1.6f, ucus.HizVektoru); TakipKamerasi.Tepme(-.8f);   // yük düşünce uçak hafifler
+            global::Bomba.Birak(transform.position - transform.up * 1.6f, ucus.HizVektoru, TapaGecikmeli); TakipKamerasi.Tepme(-.8f);   // yük düşünce uçak hafifler
         }
         roketBekle -= Time.deltaTime; bool rk = insan ? Girdi.Basildi("Roket") : BotRoket; BotRoket = false;
         if (rk && Roketler > 0 && roketBekle <= 0f) { roketBekle = .22f; RoketAt(); } else if (insan && rk && RoketKapasite > 0 && Roketler == 0) Ses.Cal("tik", .8f);

@@ -5,7 +5,8 @@ using UnityEngine;
 public class CikarmaGemisi : MonoBehaviour
 {
     public enum Hal { Acikta, Yanas, Indir, Cekil, Batti }
-    [SerializeField] private float hiz = 13f, indirmeAraligi = 70f;
+    [SerializeField] private float hiz = 13f, indirmeAraligi = 160f;
+    public void Oyala(float s) { if (Durum == Hal.Indir) sayac += s; }          // kıyı topçusu: sıradaki tank gecikir
     public Hal Durum { get; private set; } = Hal.Acikta;
     public int Sira, Indirilen; public float BeklemeSuresi, KiyiZ; public Bolum5 Bolum;
     private Saglik saglik; private Transform rampa; private float sayac, rampaAci, batma, iz; private Vector3 bas;
@@ -26,7 +27,7 @@ public class CikarmaGemisi : MonoBehaviour
             case Hal.Acikta: ileri = hiz * .25f; if ((BeklemeSuresi -= dt) <= 0f) Durum = Hal.Yanas; break;
             case Hal.Yanas:
                 ileri = Mathf.Min(hiz, 2f + Mathf.Abs(p.z - KiyiZ) * .12f);
-                if (p.z - KiyiZ < 1f) { Durum = Hal.Indir; sayac = 45f; }
+                if (p.z - KiyiZ < 1f) { Durum = Hal.Indir; sayac = 90f; }
                 break;
             case Hal.Indir:
                 rampaAci = Mathf.MoveTowards(rampaAci, 82f, 30f * dt); sallanti *= .25f;

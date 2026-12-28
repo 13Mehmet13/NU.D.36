@@ -47,6 +47,8 @@ public class Radar : MonoBehaviour
         Vector3 goz = transform.position + Vector3.up * gozYuksekligi;
         Gizmos.color = Color.cyan;
         Gizmos.DrawRay(goz, transform.forward * 30f);
+        // Görüş konisinin iki kenarı: ileri yönü yarı açı kadar iki yana döndür (2. hafta bonusu)
+        if (yarimAci < 90f) foreach (int y in new[] { -1, 1 }) { Vector3 kenar = Quaternion.AngleAxis(yarimAci * y, transform.up) * transform.forward * menzil; Gizmos.DrawRay(goz, kenar); }
         if (Hedef == null) return;
         // yeşil: görüyor · sarı: koni içinde ama ENGEL var · kırmızı: koni dışında
         Gizmos.color = Goruyor ? Color.green : EngelVar ? Color.yellow : Color.red;

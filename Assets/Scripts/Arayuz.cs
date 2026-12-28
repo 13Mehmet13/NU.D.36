@@ -62,10 +62,11 @@ public static class Arayuz
         if (!sec) Dolgu(new Rect(r.x, r.yMax - 1.5f, r.width, 1.5f), new Color(.80f, .65f, .40f, .55f));
         Color c = sec ? new Color(.07f, .06f, .05f) : Kagit; if (!acik) c.a = .45f;
         Yazi(yer == TextAnchor.MiddleCenter ? r : new Rect(r.x + 22f, r.y, r.width - 30f, r.height), s, boy, c, yer, !sec);
-        bool bas = ustunde && Mouse.current.leftButton.wasPressedThisFrame || sec && Girdi.Basildi("Onayla");
+        bool bas = !Girdi.Bekliyor && ustunde && Mouse.current.leftButton.wasPressedThisFrame || sec && Girdi.Basildi("Onayla");
         if (bas) Ses.Cal("tik", .6f); return bas && acik;
     }
     public static void Sec(int i) { secili = i; }
+    public static bool SonSecili { get { return secili == sayac - 1; } }       // en son çizilen düğme seçili mi
 
     public static float Kaydirici(Rect r, string ad, float v)
     {
@@ -81,16 +82,34 @@ public static class Arayuz
     // Ayarlar: duraklatmada ve kapakta aynı ekran. Geri'ye basılınca true döner.
     public static bool Ayarlar(Rect r)
     {
-        var k = Kayit.Veri; Panel(r); float x = r.x + 50f, w = r.width - 100f, y = r.y + 30f;
-        Yazi(new Rect(x, y, w, 60f), "Ayarlar", 46, Kagit, TextAnchor.MiddleLeft); y += 92f;
-        k.muzik = Kaydirici(new Rect(x, y, w, 50f), "Müzik", k.muzik); y += 66f;
-        k.efekt = Kaydirici(new Rect(x, y, w, 50f), "Efekt sesi", k.efekt); y += 66f;
+        if (kontroller) { if (Kontroller(r)) { kontroller = false; Sec(0); } return false; }
+        var k = Kayit.Veri; Panel(r); float x = r.x + 50f, w = r.width - 100f, y = r.y + 26f;
+        Yazi(new Rect(x, y, w, 60f), "Ayarlar", 46, Kagit, TextAnchor.MiddleLeft); y += 78f;
+        k.muzik = Kaydirici(new Rect(x, y, w, 50f), "Müzik", k.muzik); y += 60f;
+        k.efekt = Kaydirici(new Rect(x, y, w, 50f), "Efekt sesi", k.efekt); y += 60f;
         k.sarsinti = Kaydirici(new Rect(x, y, w, 50f), "Ekran sarsıntısı", k.sarsinti); y += 50f;
-        Yazi(new Rect(x, y, w, 34f), "%0 sarsıntıyı tümüyle kapatır. A ve D tuşları da değeri değiştirir.", 21, new Color(.93f, .91f, .85f, .75f), TextAnchor.MiddleLeft); y += 62f;
-        if (Dugme(new Rect(x, y, w, 54f), "Görüntü kalitesi: " + Goruntu.Adlar[Mathf.Clamp(k.kalite, 0, 2)], 26)) k.kalite = (k.kalite + 1) % 3; y += 66f;
+        Yazi(new Rect(x, y, w, 34f), "%0 sarsıntıyı tümüyle kapatır. A ve D tuşları da değeri değiştirir.", 21, new Color(.93f, .91f, .85f, .75f), TextAnchor.MiddleLeft); y += 46f;
+        if (Dugme(new Rect(x, y, w, 54f), "Kontroller: tuşları gör ve değiştir", 26)) { kontroller = true; Sec(0); } y += 64f;
+        if (Dugme(new Rect(x, y, w, 54f), "Görüntü kalitesi: " + Goruntu.Adlar[Mathf.Clamp(k.kalite, 0, 2)], 26)) k.kalite = (k.kalite + 1) % 3; y += 64f;
         if (Dugme(new Rect(x, y, w, 54f), "Uçuş kaydı: " + (k.kayitIzni ? "açık" : "kapalı"), 26)) { k.kayitIzni = !k.kayitIzni; k.kayitSoruldu = true; } y += 60f;
         Yazi(new Rect(x, y, w, 60f), "Kayıt yalnız bu bilgisayarda durur; ad ya da cihaz bilgisi yazılmaz.", 21, new Color(.93f, .91f, .85f, .75f), TextAnchor.UpperLeft);
         if (Dugme(new Rect(x, r.yMax - 84f, 220f, 54f), "Geri", 28)) { Kayit.Yaz(); return true; }
         return false;
+    }
+    static bool kontroller; public static bool KontrollerAcik { get { return kontroller; } set { kontroller = value; Sec(0); } }
+    static readonly string[,] eylemler = { { "Burnu indir", "Yunuslama", "positive" }, { "Burnu kaldır", "Yunuslama", "negative" }, { "Sola yat", "Yatis", "negative" }, { "Sağa yat", "Yatis", "positive" }, { "Dümen sola", "Sapma", "negative" }, { "Dümen sağa", "Sapma", "positive" }, { "Gaz aç", "Gaz", "positive" }, { "Gaz kıs", "Gaz", "negative" },
+        { "Makineli", "Ates", "" }, { "Roket", "Roket", "" }, { "Bomba", "Bomba", "" }, { "Bomba tapası", "Tapa", "" }, { "Kokpit / dış", "Kamera", "" }, { "Yakınlaş", "Yakinlas", "" }, { "Dönem arayüzü", "Arayuz", "" }, { "Ölçüm paneli", "Olcum", "" } };
+    // Tuşlar: satıra bas, yeni tuşa bas. Başka eylemin tuşu seçilirse ikisi yer değiştirir.
+    static bool Kontroller(Rect r)
+    {
+        Panel(r); float x = r.x + 40f, w = (r.width - 100f) / 2f, y = r.y + 26f; Yazi(new Rect(x, y, 600f, 60f), "Kontroller", 46, Kagit, TextAnchor.MiddleLeft); y += 66f;
+        bool bek = Girdi.BeklenenAd != null; Yazi(new Rect(x, y, r.width - 80f, 34f), bek ? Girdi.BeklenenAd + " için yeni tuşa bas (Esc: vazgeç)" : "Değiştirmek istediğin satırı seç.", 24, bek ? Pirinc : new Color(.93f, .91f, .85f, .85f), TextAnchor.MiddleLeft); y += 46f;
+        for (int i = 0; i < 16; i++)
+        {
+            Rect s = new Rect(x + i % 2 * (w + 20f), y + i / 2 * 51f, w, 45f); if (Dugme(s, "", 23)) Girdi.Degistir(eylemler[i, 1], eylemler[i, 2], eylemler[i, 0]); bool sec = secili == sayac - 1; Color c = sec ? new Color(.07f, .06f, .05f) : Kagit;
+            Yazi(new Rect(s.x + 16f, s.y, s.width - 32f, s.height), eylemler[i, 0], 23, c, TextAnchor.MiddleLeft, false); Yazi(new Rect(s.x + 16f, s.y, s.width - 32f, s.height), bek && Girdi.BeklenenAd == eylemler[i, 0] ? "..." : Girdi.Tus(eylemler[i, 1], eylemler[i, 2]), 24, sec ? c : Pirinc, TextAnchor.MiddleRight, false);
+        }
+        Yazi(new Rect(x, y + 408f, r.width - 80f, 56f), "Oyun kolu: sol çubuk uçuş, tetikler gaz, omuz tuşları dümen, sağ çubuk bakış, A makineli, X roket, B bomba, Y kamera.", 20, new Color(.93f, .91f, .85f, .75f), TextAnchor.UpperLeft, false);
+        if (Dugme(new Rect(x, r.yMax - 72f, 200f, 50f), "Geri", 27)) return true; if (Dugme(new Rect(x + 216f, r.yMax - 72f, 300f, 50f), "Varsayılan tuşlar", 25)) Girdi.Varsayilan(); return false;
     }
 }

@@ -31,8 +31,8 @@ public class Kapak : MonoBehaviour
     // -test 0: her sayfanın görüntüsünü alır
     void Test()
     {
-        string d = Oyun.Arguman("-ekran"); if (Time.timeSinceLevelLoad < 3f + testAdim * 1.6f || Time.time < testZaman) return; string[] ad = { "kapak", "hangar", "kayit", "kunye", "ayarlar", "atolye" };
-        if (testAdim % 2 == 0 && testAdim / 2 < 6) { Git((Sayfa)(testAdim / 2)); if (testAdim == 4) { haritaBolum = 5; Harita(); } } else if (testAdim / 2 < 6 && d != null) { Directory.CreateDirectory(d); ScreenCapture.CaptureScreenshot(Path.Combine(d, ad[testAdim / 2] + ".png")); } else Application.Quit(); testAdim++;
+        string d = Oyun.Arguman("-ekran"); if (Time.timeSinceLevelLoad < 3f + testAdim * 1.6f || Time.time < testZaman) return; string[] ad = { "kapak", "hangar", "kayit", "kunye", "ayarlar", "atolye", "kontroller" };
+        if (testAdim % 2 == 0 && testAdim / 2 < 7) { Git(testAdim == 12 ? Sayfa.Ayarlar : (Sayfa)(testAdim / 2)); if (testAdim == 12) Arayuz.KontrollerAcik = true; if (testAdim == 4) { haritaBolum = 5; Harita(); } } else if (testAdim / 2 < 7 && d != null) { Directory.CreateDirectory(d); ScreenCapture.CaptureScreenshot(Path.Combine(d, ad[testAdim / 2] + ".png")); } else Application.Quit(); testAdim++;
     }
     void Git(Sayfa s) { sayfa = s; kaydir = 0f; Arayuz.Sec(0); if (s == Sayfa.Kayit) Harita(); if (s == Sayfa.Ana) UcakGoster(global::Kayit.Veri.seciliUcak); }
 
@@ -106,7 +106,9 @@ public class Kapak : MonoBehaviour
     }
     void Atolye(float W, float H)
     {
-        Baslik("Atölye"); Arayuz.Yazi(new Rect(94f, 148f, 760f, 70f), "İlk iki haftanın föyleri kendi sahnelerinde durur.", 26, Arayuz.Kagit, TextAnchor.UpperLeft);
-        if (Arayuz.Dugme(new Rect(90f, 230f, 700f, 74f), "Hafta 1 · Hangar 01: model, ölçü ve pervane", 28, true, TextAnchor.MiddleLeft)) Oyun.Ac(101); if (Arayuz.Dugme(new Rect(90f, 318f, 700f, 74f), "Hafta 2 · Rota 02: hedefe yönelme, görüş konisi, yatış", 28, true, TextAnchor.MiddleLeft)) Oyun.Ac(102); if (Geri(H)) Git(Sayfa.Ana);
+        var dg = DonemGorselleri.Al; if (dg != null) GUI.DrawTexture(new Rect(0f, 0f, W, H), dg.arkaplan, ScaleMode.ScaleAndCrop); Arayuz.Dolgu(new Rect(60f, 40f, 780f, 480f), new Color(.05f, .05f, .05f, .80f));
+        Baslik("Atölye"); Arayuz.Yazi(new Rect(94f, 148f, 760f, 70f), "İlk üç haftanın föyleri kendi sahnelerinde durur.", 26, Arayuz.Kagit, TextAnchor.UpperLeft);
+        if (Arayuz.Dugme(new Rect(90f, 230f, 700f, 74f), "Hafta 1 · Hangar 01: model, ölçü ve pervane", 28, true, TextAnchor.MiddleLeft)) Oyun.Ac(101); if (Arayuz.Dugme(new Rect(90f, 318f, 700f, 74f), "Hafta 2 · Rota 02: hedefe yönelme, görüş konisi, yatış", 28, true, TextAnchor.MiddleLeft)) Oyun.Ac(102);
+        if (Arayuz.Dugme(new Rect(90f, 406f, 700f, 74f), "Hafta 3 · Pilot Koltuğu: girdi, uçuş, can olayı, kamera", 28, true, TextAnchor.MiddleLeft)) Oyun.Ac(103); if (Geri(H)) Git(Sayfa.Ana);
     }
 }

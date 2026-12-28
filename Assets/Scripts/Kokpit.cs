@@ -25,7 +25,7 @@ public class Kokpit : MonoBehaviour
     static readonly Dictionary<string, Material> malzemeler = new Dictionary<string, Material>(); static Mesh disk, ibreAg, kisaIbre, kare;
     Light lamba; Material disCam, icCam; readonly List<Renderer> camlar = new List<Renderer>(); bool icerde;
     Transform lovye, gaz, trim, pedSag, pedSol; Quaternion lov0, gaz0, trim0; Vector3 ps0, pl0; UcakVerisi veri; UcusKontrol u; Saglik can; Transform model;
-    float yagIsi = 38f, suIsi = 70f, yakit = 3.6f, fren = 165f, trimAci, oncekiYaw, donusHizi, kayma;
+    float yagIsi = 38f, suIsi = 70f, fren = 165f, trimAci, oncekiYaw, donusHizi, kayma;
     public Vector3 Goz { get; private set; } public float Devir { get; private set; }
 
     // Modelin eski sade iç döşemesini söker, uçağın kendi kokpitini takar
@@ -111,7 +111,7 @@ public class Kokpit : MonoBehaviour
         trimAci = Mathf.Lerp(trimAci, (u.Hiz / u.EnCokHiz - .6f) * 160f, dt * .5f); trim.localRotation = trim0 * Quaternion.Euler(trimAci, 0f, 0f);
         // Motorun iç durumu: ısılar ağır ağır yükselir, hasar yağ basıncını düşürür
         float saglam = can != null ? can.Oran : 1f; bool durdu = u.Carpti; float hiz01 = u.Hiz / u.EnCokHiz; Devir = Mathf.Lerp(Devir, durdu ? .06f : Mathf.Lerp(.24f, .80f, u.GazOrani) + hiz01 * .16f, dt * 1.8f);
-        yagIsi = Mathf.Lerp(yagIsi, 48f + 34f * u.GazOrani + (1f - saglam) * 34f, dt * .03f); suIsi = Mathf.Lerp(suIsi, 78f + 24f * u.GazOrani - hiz01 * 8f + (1f - saglam) * 34f, dt * .05f); yakit = Mathf.Max(.2f, yakit - dt * (.0006f + .0016f * u.GazOrani) - (saglam < .4f ? dt * .004f : 0f)); if (u.Durum == UcusKontrol.Faz.Yerde && u.GazOrani < .05f && u.Hiz > 2f) fren = Mathf.Max(70f, fren - dt * 6f); else fren = Mathf.MoveTowards(fren, 170f, dt * 2f);
+        yagIsi = Mathf.Lerp(yagIsi, 48f + 34f * u.GazOrani + (1f - saglam) * 34f, dt * .03f); suIsi = Mathf.Lerp(suIsi, 78f + 24f * u.GazOrani - hiz01 * 8f + (1f - saglam) * 34f, dt * .05f); if (u.Durum == UcusKontrol.Faz.Yerde && u.GazOrani < .05f && u.Hiz > 2f) fren = Mathf.Max(70f, fren - dt * 6f); else fren = Mathf.MoveTowards(fren, 170f, dt * 2f);
         float yaw = t.eulerAngles.y; donusHizi = Mathf.Lerp(donusHizi, Mathf.DeltaAngle(oncekiYaw, yaw) / Mathf.Max(dt, .001f), dt * 4f); oncekiYaw = yaw; kayma = Mathf.Lerp(kayma, Mathf.Clamp(-kol.z * .8f + Mathf.Clamp(donusHizi / 40f, -.4f, .4f) * (1f - Mathf.Clamp01(hiz01)), -1f, 1f), dt * 3f);
         if (icerde != TakipKamerasi.Icerde)
         {   // içeriden bakınca cam saydam, dışarıdan bakınca yansımalı
@@ -131,7 +131,7 @@ public class Kokpit : MonoBehaviour
                 case "yag_isi": a = Oranla(yagIsi / 120f, 130f); break;
                 case "su_isi": a = Oranla((suIsi - 40f) / 100f, 130f); break;
                 case "yag_basinc": a = Oranla(durdu ? 0f : (3.4f + 2.4f * Devir) * Mathf.Lerp(.35f, 1f, saglam) / 10f, 130f); break;
-                case "yakit": a = Oranla(yakit / 4f, 110f) + Mathf.DeltaAngle(0f, t.eulerAngles.z) * .06f; break;
+                case "yakit": a = Oranla(u.Yakit, 110f) + Mathf.DeltaAngle(0f, t.eulerAngles.z) * .06f; break;
                 case "fren": a = Oranla(fren / 200f, 130f); break;
                 case "emme": a = Oranla((Mathf.Lerp(-3.4f, 7.2f, u.GazOrani) + 4f) / 16f, 140f); break;
                 case "varyo": a = -90f + Mathf.Clamp(u.DikeyHiz, -20f, 20f) * 7f; break;

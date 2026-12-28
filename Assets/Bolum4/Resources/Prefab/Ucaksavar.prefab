@@ -168,6 +168,7 @@ MonoBehaviour:
   etkiliTavan: 460
   bandDisiSacilma: 0.1
   taban: 0.017
+  namluYuksekligi: 2.2
   Kulak: {fileID: 0}
   IsikGerekli: 0
   Etkin: 1

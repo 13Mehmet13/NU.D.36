@@ -23,6 +23,7 @@ RENK = {
     "lastik": ((0.012, 0.012, 0.012), 0.0, 0.85),
     "ahsap": ((0.23, 0.10, 0.035), 0.0, 0.35),
     "deri": ((0.10, 0.045, 0.02), 0.0, 0.6),
+    "kask_deri": ((0.062, 0.026, 0.013), 0.0, 0.5), "mont_deri": ((0.088, 0.042, 0.021), 0.0, 0.56), "yun": ((0.4, 0.33, 0.235), 0.0, 0.95), "ipek": ((0.66, 0.63, 0.56), 0.0, 0.5), "bez": ((0.155, 0.125, 0.07), 0.0, 0.85),
     "cam": ((0.55, 0.70, 0.75), 0.0, 0.05),
     "koyu": ((0.02, 0.02, 0.022), 0.2, 0.7),
     "kadran": ((0.86, 0.83, 0.72), 0.0, 0.5),
@@ -722,8 +723,170 @@ def roket():
     for y in (-.20, .45): S.append(tup("kelepce", (0, y - .012, 0), (0, y + .012, 0), .054, "celik", 24))
     birlestir(S, "Roket"); aktar("Roket", 512)
 
+def kure(ad, merkez, boy, m, don=None):
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=24, radius=.5); bmesh.ops.scale(bm, vec=boy, verts=bm.verts)
+    me = bpy.data.meshes.new(ad); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(ad, me); bpy.context.collection.objects.link(o); me.materials.append(mat(m))
+    for p in me.polygons: p.use_smooth = True
+    o.location = merkez
+    if don: o.rotation_euler = don
+    return o
+
+def delikli(x, y, z, R=.30, n=6):
+    """Preslenmiş çelik yol tekeri: gerçek yarı paletlilerdeki gibi oval hafifletme delikleri ve içeri çökük göbek"""
+    v, f = [], []; N = n * 16; rr = [.075, .115, .145, .185, .225, .250, .275, R]; cok = [.020, .020, .006, .004, .004, .008, .016, .018]
+    for yuz in (-1, 1):
+        for a, r in enumerate(rr):
+            for i in range(N):
+                t = TAU * i / N; h = (i % 16) / 16; rad = r
+                v.append((x + yuz * .006 + (cok[a] if x > 0 else -cok[a]), y + rad * math.cos(t), z + rad * math.sin(t)))
+    K = len(rr) * N; dol = lambda a, i: not (2 <= a <= 3 and 4 <= i % 16 < 12 or a in (1, 4) and 6 <= i % 16 < 10)
+    for a in range(len(rr) - 1):
+        for i in range(N):
+            k = (i + 1) % N; p = (a * N + i, a * N + k, (a + 1) * N + k, (a + 1) * N + i)
+            if dol(a, i):
+                f += [p, tuple(K + q for q in p[::-1])]
+                for (b, j, e) in ((a, i - 1, (p[0], p[3])), (a, i + 1, (p[1], p[2])), (a - 1, i, (p[0], p[1])), (a + 1, i, (p[3], p[2]))):
+                    if not (0 <= b < len(rr) - 1) or not dol(b, j % N): f.append((e[0], e[1], K + e[1], K + e[0]))
+    return [nesne("disk", v, f, "kamuflaj2")]
+
+def yari_paletli():
+    """Hareketli mevzi (5. hafta bonusu): önde teker, arkada palet, kasada çift namlulu hafif top. İşaret ve insan yok."""
+    temizle(); random.seed(10); S = []
+    for s in (-1, 1):
+        x = s * .86                                              # palet takımı: arkada, iç içe geçen tekerler
+        yol = [(-.55, .62), (-.25, .88), (1.95, .86), (2.35, .62), (2.0, .08), (-.15, .08)]
+        for i in range(len(yol)):
+            a, b = Vector((0, *yol[i])), Vector((0, *yol[(i + 1) % len(yol)])); n = max(1, int((b - a).length / .115))
+            for k in range(n):
+                q = a.lerp(b, (k + .5) / n); S.append(kutu("bakla", (x, q.y, q.z), (.30, .085, .045), "gri_koyu", .008, (math.atan2((b - a).z, (b - a).y), 0, 0)))
+        for j, y in enumerate((-.08, .34, .76, 1.18, 1.60, 1.98)):
+            d = s * (.05 if j % 2 else .13); S += [halka_torus("bant", (x + d, y, .45), .31, .045, "lastik", 'X', 30, 8), *delikli(x + d, y, .45), tup("gobek", (x + d + s * .02, y, .45), (x + d + s * .06, y, .45), .09, "celik", 14)]
+            civata(S, (x + d + s * .030, y, .45), .062, 6, .010, 'X', "gri_koyu", .012)
+        S += [tup("disli", (x - .06, -.42, .62), (x + .10, -.42, .62), .27, "kamuflaj2", 26), kutu("camurluk", (x, .85, 1.00), (.42, 3.1, .035), "kamuflaj", .012)]
+        X = s * .82; S += [halka_torus("lst", (X, -2.05, .42), .31, .115, "lastik", 'X', 40, 14), tup("jant", (X - .05, -2.05, .42), (X + .07 * s, -2.05, .42), .23, "kamuflaj2", 28), tup("poyra", (X + .06 * s, -2.05, .42), (X + .12 * s, -2.05, .42), .08, "celik", 14)]; civata(S, (X + .075 * s, -2.05, .42), .14, 6, .02, 'X', "celik", .02)
+        S.append(loft("on_camurluk", [[Vector((X + .185 * k, -2.05 + (.515 + e) * math.cos(t) * 1.10, .42 + (.50 + e) * math.sin(t))) for k, e in ((-1, -.045), (-.97, -.008), (-.80, .022), (-.40, .036), (0, .040), (.40, .036), (.80, .022), (.97, -.008), (1, -.045), (.95, -.045), (.76, .004), (0, .020), (-.76, .004), (-.95, -.045))] for t in [math.pi * (.02 + .96 * u / 30) for u in range(31)]], "kamuflaj"))
+        S += [tup("far", (s * .62, -2.62, 1.00), (s * .62, -2.78, 1.00), .105, "gri_koyu", 24), tup("mercek", (s * .62, -2.78, 1.00), (s * .62, -2.79, 1.00), .09, "isik", 24), kutu("basamak", (s * .95, -.95, .52), (.20, .75, .04), "gri_koyu", .01)]
+        S += [kutu("yan", (s * 1.02, .95, 1.36), (.05, 2.75, .46), "kamuflaj", .012), kutu("kapi", (s * .70, -.72, 1.32), (.05, .74, .56), "kamuflaj", .02), kutu("kol", (s * .735, -.52, 1.40), (.02, .12, .02), "celik", .005)]
+        for i in range(4): S.append(kutu("destek", (s * 1.055, -.15 + i * .72, 1.36), (.03, .06, .46), "kamuflaj2", .006))
+        for i in range(3): S.append(kutu("sandik", (s * .80, .35 + i * .62, 1.30), (.34, .52, .26), "kamuflaj2", .02))
+        for i in range(8): S.append(kutu("panjur", (s * .515, -2.35 + i * .095, 1.16), (.015, .055, .26), "koyu", .004, (0, 0, s * .4)))
+    def kap(y, w, za, zu, n=36, us=3.4):
+        h, c = (zu - za) / 2, (zu + za) / 2; e = 2 / us
+        return [Vector((w * math.copysign(abs(math.cos(t)) ** e, math.cos(t)), y, c + h * math.copysign(abs(math.sin(t)) ** e, math.sin(t)))) for t in [TAU * i / n for i in range(n)]]
+    S.append(loft("kaput", [kap(*r) for r in ((-2.665, .36, .66, 1.27), (-2.655, .395, .635, 1.31), (-2.62, .415, .62, 1.335), (-2.4, .432, .62, 1.365), (-2.0, .455, .62, 1.40), (-1.6, .49, .62, 1.435), (-1.38, .53, .62, 1.462), (-1.22, .61, .62, 1.485), (-1.10, .70, .62, 1.50), (-1.04, .72, .62, 1.505))], "kamuflaj"))
+    S += [tup("mentese", (0, -2.60, 1.342), (0, -1.12, 1.503), .010, "gri_koyu", 10), tup("su_kapagi", (0, -2.56, 1.345), (0, -2.56, 1.395), .045, "celik", 24)]
+    for s in (-1, 1):
+        for y in (-2.45, -1.55): S += [kutu("mandal", (s * .455, y, 1.17), (.018, .05, .09), "celik", .006)]
+        S += [kutu("kuzu", (s * .30, -1.075, 1.56), (.02, .03, .10), "celik", .005), tup("silecek", (s * .30, -1.075, 1.60), (s * .16, -1.058, 1.88), .006, "koyu", 6)]
+    S += [kutu("radyator", (0, -2.67, .98), (.66, .04, .56), "koyu", .01), kutu("sasi", (0, -.1, .60), (.72, 5.0, .16), "gri_koyu", .02), kutu("tampon", (0, -2.86, .62), (1.7, .09, .13), "kamuflaj2", .02), kutu("kasa", (0, .95, 1.08), (2.06, 2.8, .08), "ahsap", .01), kutu("arka", (0, 2.36, 1.36), (2.06, .05, .46), "kamuflaj", .012), kutu("on_duvar", (0, -.36, 1.40), (1.66, .05, .62), "kamuflaj", .012)]
+    for i in range(9): S.append(kutu("izgara", (-.28 + i * .07, -2.70, .98), (.018, .02, .54), "celik", .004))
+    S += [kutu("gosterge", (0, -1.08, 1.52), (1.34, .10, .16), "gri_koyu", .02), kutu("koltuk", (0, -.62, 1.22), (1.24, .42, .14), "deri", .05), kutu("sirt", (0, -.42, 1.50), (1.24, .10, .46), "deri", .04), halka_torus("direksiyon", (.36, -.92, 1.60), .17, .014, "koyu", 'Y', 32, 8), tup("mil", (.36, -.92, 1.60), (.36, -1.14, 1.42), .015, "celik", 10)]
+    for x0, x1 in ((-.68, .68),): S += [tup("cer", (x0, -1.12, 1.56), (x0, -1.04, 1.98), .016, "gri_koyu", 8), tup("cer", (x1, -1.12, 1.56), (x1, -1.04, 1.98), .016, "gri_koyu", 8), tup("cer", (x0, -1.04, 1.98), (x1, -1.04, 1.98), .016, "gri_koyu", 8), tup("cer", (0, -1.12, 1.56), (0, -1.04, 1.98), .012, "gri_koyu", 8)]
+    S += [tup("egzoz", (-.62, -1.2, .62), (-.70, .1, .58), .045, "pas", 14), tup("rulo", (-.80, -.40, 1.80), (.80, -.40, 1.80), .10, "siva", 16), tup("kaide", (0, 1.05, 1.12), (0, 1.05, 1.62), .34, "gri", 28, .22)]
+    for x in (-.5, 0, .5): S.append(kutu("kayis", (x, -.40, 1.80), (.035, .215, .215), "deri", .01))
+    for i in range(2): S.append(kutu("bidon", (-.42 + i * .84, 2.46, 1.34), (.34, .15, .44), "kamuflaj2", .035))
+    g = birlestir(S, "Yari_Paletli")
+    T = [kutu("yatak", (0, 1.05, 1.80), (.62, .56, .34), "gri", .06)]
+    for s in (-1, 1):
+        T += [loft("kalkan", [[Vector((s * a, .52 + e, z)) for a, z in ((.22, 1.72), (.74, 1.78), (.70, 2.42), (.22, 2.52))] for e in (0, .035)], "kamuflaj", True, False), kutu("mekanizma", (s * .14, 1.02, 2.08), (.13, .78, .20), "koyu", .025), tup("gomlek", (s * .14, .62, 2.12), (s * .14, -.05, 2.36), .046, "gri_koyu", 16), tup("namlu", (s * .14, -.05, 2.36), (s * .14, -1.02, 2.71), .028, "gri_koyu", 14), tup("huni", (s * .14, -1.02, 2.71), (s * .14, -1.20, 2.775), .036, "koyu", 18, .066), tup("tambur", (s * .21, .98, 2.10), (s * .33, .98, 2.10), .15, "gri_koyu", 24), halka_torus("cark", (s * .42, 1.15, 1.90), .11, .012, "celik", 'X', 24, 6)]
+        for i in range(5): T.append(tup("halka", (s * .14, .50 - i * .11, 2.163 + i * .0393), (s * .14, .48 - i * .11, 2.17 + i * .0393), .054, "celik", 16))
+    T += [kutu("oturak", (0, 1.62, 1.72), (.36, .30, .06), "deri", .02), kutu("sirtlik", (0, 1.77, 1.92), (.34, .05, .30), "deri", .02), tup("oturak_kol", (0, 1.25, 1.66), (0, 1.62, 1.68), .03, "gri_koyu", 10), halka_torus("nisan", (0, .30, 2.62), .09, .006, "celik", 'Y', 28, 6), tup("nisan_dik", (0, .30, 2.53), (0, .56, 2.36), .010, "celik", 8)]
+    t = birlestir(T, "Taret", (0, 1.05, 1.80)); t.parent = g
+    aktar("Yari_Paletli", 2048)
+
+def kask():
+    """1. hafta bonusu: arka koltuktaki pilot. Müzedeki 1930'lar örneklerine göre: altı dilimli deri başlık, alın bandı, oval kulak cepli
+    kulaklık kanatları, koyun yünü astar, bez kayışlı gözlük, ipek atkı, koyun yünü yakalı deri mont. Yüz görünmez; atkının ucu Unity'de dalgalanır."""
+    from mathutils import noise
+    temizle(); random.seed(3); S = []
+    B = [(-.200, .058, .062, .004), (-.165, .062, .068, .000), (-.138, .068, .080, -.004), (-.112, .074, .092, -.004), (-.080, .079, .099, .000), (-.040, .083, .103, .004), (0, .086, .105, .007), (.040, .087, .106, .010), (.075, .083, .102, .012), (.105, .072, .090, .013), (.128, .055, .070, .014), (.143, .034, .044, .014), (.1495, .012, .016, .014)]
+    def ara(L, z):                                              # kesit tablosunda yumuşak ara değer
+        i = 0
+        while i < len(L) - 2 and z > L[i + 1][0]: i += 1
+        a, b, c, e = L[max(0, i - 1)], L[i], L[i + 1], L[min(len(L) - 1, i + 2)]; t = min(1, max(0, (z - b[0]) / (c[0] - b[0])))
+        return [b[k] + .5 * t * (c[k] - a[k] + t * (2 * a[k] - 5 * b[k] + 4 * c[k] - e[k] + t * (3 * (b[k] - c[k]) + e[k] - a[k]))) if 0 < i < len(L) - 2 else b[k] + (c[k] - b[k]) * t for k in (1, 2, 3)]
+    def bas(t, z, k=0.0): rx, ry, y0 = ara(B, z); return Vector(((rx + k) * math.cos(t), y0 + (ry + k) * math.sin(t), z))
+    ON = -math.pi / 2                                           # yüzün baktığı yön
+    def serit(ad, m, zz, acik, k, n=150, kalin=.0035):          # önü açık kabuk: dış ve iç yüz
+        v, f = [], []; r = len(zz)
+        for yuz in (0, 1):
+            for z in zz:
+                a0 = acik(z)
+                for i in range(n + 1): t = ON + a0 + (TAU - 2 * a0) * i / n; v.append(bas(t, z, k(t, z) - yuz * kalin))
+        W = n + 1; H = r * W
+        for a in range(r - 1):
+            for i in range(n): p = a * W + i; f += [(p, p + 1, p + W + 1, p + W), (H + p, H + p + W, H + p + W + 1, H + p + 1)]
+        for a in range(r - 1): f += [(a * W, a * W + W, H + a * W + W, H + a * W), (a * W + n, H + a * W + n, H + a * W + W + n, a * W + W + n)]
+        for i in range(n): f += [(i, H + i, H + i + 1, i + 1), ((r - 1) * W + i, (r - 1) * W + i + 1, H + (r - 1) * W + i + 1, H + (r - 1) * W + i)]
+        return nesne(ad, v, f, m)
+    # İçteki yün başlık (yüzü örter), üstünde deri başlık
+    S.append(loft("ic", [[bas(TAU * i / 72, -.17 + .24 * u / 30, -.006 + .010 * max(0, math.cos(TAU * i / 72 - ON)) ** 14 * math.exp(-((-.17 + .24 * u / 30 + .022) / .030) ** 2)) for i in range(72)] for u in range(31)], "koyu"))
+    dilim = [ON + TAU * (j + .5) / 6 for j in range(6)]
+    def sis(t, z): e = min(abs(math.atan2(math.sin(t - a), math.cos(t - a))) for a in dilim); return .0050 - .0030 * math.exp(-(e / .085) ** 2) + .0009 * noise.noise(Vector((math.cos(t) * 5, math.sin(t) * 5, z * 42)))
+    S.append(loft("tepe", [[bas(TAU * i / 144, .046 + .1035 * (u / 40) ** .8, sis(TAU * i / 144, z)) for i in range(144)] for u in range(41) for z in [.046 + .1035 * (u / 40) ** .8]], "kask_deri"))
+    for a in dilim:
+        for e in (-.030, .030): boru(S, [bas(a + e * (1 + 2 * (z / .149) ** 6), z, .0048) for z in [.062 + .078 * u / 16 for u in range(17)]], .00055, "bez", 6)      # çift dikiş
+    S.append(kure("dugme", (0, .014, .1535), (.020, .020, .008), "kask_deri"))
+    kap = lambda z: 0 if z > .052 else math.radians(16 + 44 * min(1, (.052 - z) / .034) ** .6)                                                                         # yüz açıklığı
+    alin = lambda t, z: .0080 + .0008 * noise.noise(Vector((t * 3, z * 60, 0)))
+    S.append(loft("alin", [[bas(TAU * i / 144, z, w) for i in range(144)] for z, w in ((.044, .003), (.0445, .0078), (.047, .0086), (.056, .0088), (.065, .0084), (.0675, .0074), (.068, .003))], "kask_deri", False))
+    for z in (.0475, .0645): boru(S, [bas(TAU * i / 96, z, .0090) for i in range(97)], .0006, "bez", 6)
+    # Kulaklık kanatları: çenenin altına iner, önde yüzü çevreler, arkada enseyi kapatır
+    zz = [-.146 + .200 * u / 44 for u in range(45)]
+    kulak = lambda t, z: max(math.exp(-(((math.atan2(math.sin(t - m), math.cos(t - m))) / .36) ** 4 + ((z + .018) / .042) ** 4)) for m in (0, math.pi))
+    S.append(serit("kanat", "kask_deri", zz, lambda z: math.radians(62) if z < .008 else math.radians(62) - math.radians(14) * ((z - .008) / .046) ** 2, lambda t, z: .0045 + .0125 * kulak(t, z) + .0013 * noise.noise(Vector((math.cos(t) * 6, math.sin(t) * 6, z * 30)))))
+    for s in (0, math.pi):
+        for e, r in ((1.00, .0007), (1.12, .0007)): boru(S, [bas(s + .40 * e * math.cos(q), -.018 + .046 * e * math.sin(q), .0056 + .0125 * kulak(s + .40 * e * math.cos(q), -.018 + .046 * e * math.sin(q))) for q in [TAU * i / 64 for i in range(65)]], r, "bez", 6)
+    def yunlu(ad, yol, r, sikl, buy):                           # kırkılmış koyun yünü: yoğun ağ, topak topak kabarık
+        hal = []; n = len(yol)
+        for i, p in enumerate(yol):
+            d = (yol[min(n - 1, i + 1)] - yol[max(0, i - 1)]).normalized(); u = d.cross(Vector((0, 0, 1))); u = u.normalized() if u.length > .05 else Vector((1, 0, 0)); w = u.cross(d); h = []; son = max(.05, min(1, 6 * min(i, n - 1 - i) / n)) ** .5 if (yol[0] - yol[-1]).length > .01 else 1
+            for j in range(40):
+                a = TAU * j / 40; y = u * math.cos(a) + w * math.sin(a); q = p + y * r; k = noise.noise(q * sikl) + .5 * noise.noise(q * sikl * 2.3); h.append(p + y * r * son * (1 + buy * k))
+            hal.append(h)
+        return loft(ad, hal, "yun")
+    for s in (-1, 1):                                           # kanadın ön kenarında görünen yün astar
+        k = [bas(ON + s * (math.radians(61) - (math.radians(14) * ((z - .008) / .046) ** 2 if z > .008 else 0)), z, .0008) for z in [-.144 + .188 * u / 70 for u in range(71)]]; S.append(yunlu("astar", k, .0062, 130, .55))
+    # Çene kayışı ve toka
+    S.append(serit("kayis", "kask_deri", [-.150 + .017 * u / 6 for u in range(7)], lambda z: 0.0, lambda t, z: .0072, 120, .0030))
+    t = ON + 1.02; S.append(kutu("toka", bas(t, -.1415, .0100), (.004, .024, .026), "pirinc", .0015, (0, 0, t))); S.append(kutu("toka_ic", bas(t, -.1415, .0112), (.004, .015, .016), "kask_deri", .001, (0, 0, t)))
+    # Gözlük: yüze oturan deri yastık, pirinç çerçeve, bombeli cam, bez kayış
+    for s in (-1, 1):
+        G = Vector((s * .0345, -.1085, .012)); d = s * .34
+        def g(q, ob, ile): x = .0310 * ob * math.copysign(abs(math.cos(q)) ** .86, math.cos(q)) * (1 + .06 * s * math.cos(q)); z = .0255 * ob * math.copysign(abs(math.sin(q)) ** .86, math.sin(q)); return G + Vector((x * math.cos(d) + ile * math.sin(d), x * math.sin(d) - ile * math.cos(d), z))
+        QQ = [TAU * i / 72 for i in range(72)]
+        S.append(loft("yastik", [[g(q, o, i) for q in QQ] for o, i in ((1.02, -.022), (1.26, -.020), (1.30, -.012), (1.24, -.003), (1.08, .001), (.98, .0))], "mont_deri", False))
+        S.append(loft("cerceve", [[g(q, o, i) for q in QQ] for o, i in ((1.06, -.001), (1.10, .002), (1.09, .0055), (1.02, .0070), (.955, .0060), (.94, .0030))], "pirinc", False))
+        S.append(loft("cam", [[g(q, o, .0035 + .0052 * (1 - o * o)) for q in QQ] for o in (.965, .85, .65, .42, .2, .02)], "cam"))
+        S.append(kutu("mentese", g(0 if s > 0 else math.pi, 1.22, -.004), (.012, .010, .016), "pirinc", .002, (0, 0, d)))
+    S += [tup("kopru", (-.0065, -.1125, .016), (.0065, -.1125, .016), .0026, "pirinc", 14), tup("kopru2", (-.0065, -.1125, .008), (.0065, -.1125, .008), .0026, "pirinc", 14)]
+    S.append(serit("bant", "bez", [.000 + .024 * u / 6 for u in range(7)], lambda z: math.radians(38), lambda t, z: .0095 + .0125 * kulak(t, z) + .004 * max(0, math.cos(t - ON)), 140, .0022))
+    for s in (-1, 1): t = ON + s * 1.25; S.append(kutu("ayar", bas(t, .012, .0125 + .0125 * kulak(t, .012)), (.0035, .012, .030), "pirinc", .001, (0, 0, t)))
+    # İpek atkı: boyunda gevşek sarımlar, ağzı ve çeneyi örter; kıvrımlar çapraz akar
+    for kat, (z0, z1, sisk, egim, faz) in enumerate(((-.215, -.105, .030, .010, 0), (-.180, -.070, .022, .030, 1.9), (-.150, -.024, .010, .034, 4.1))):
+        hk = []
+        for u in range(41):
+            q = u / 40; z = z0 + (z1 - z0) * q; sar = max(0, math.sin(math.pi * q)) ** .5; r = []
+            for i in range(200):
+                t = TAU * i / 200; on = max(0, math.cos(t - ON)); f1 = math.sin(TAU * (2.6 * q + .55 * math.sin(t + faz)) + faz); f2 = math.sin(TAU * (5.2 * q + .9 * math.sin(t * 1.0 + faz * 2)) + 1.3); k = .0030 * f1 + .0014 * f2 + .0030 * noise.noise(Vector((math.cos(t) * 2.2, math.sin(t) * 2.2, z * 24 + kat * 7)))
+                rx, ry, y0 = ara(B, max(-.2, min(.0, z))); kk = .0075 + sisk * sar * .8 + k * sar + (.004 * on if kat == 2 else 0) - (.030 * (1 - on) ** 2 * max(0, (z + .075) / .05) if z > -.075 else 0)
+                r.append(Vector(((rx + kk) * math.cos(t), y0 + (ry + kk) * math.sin(t), z + egim * (on - .5) - .035 * (1 - on) * q)))
+            hk.append(r)
+        S.append(loft("atki", hk, "ipek", False))
+    # Deri mont: düşük omuz, kol başları, önde fermuar; geniş koyun yünü yaka
+    M = [(-.460, .185, .120, .040), (-.400, .200, .128, .040), (-.340, .212, .130, .040), (-.300, .214, .126, .038), (-.268, .200, .115, .036), (-.240, .168, .104, .030), (-.218, .128, .094, .022), (-.195, .092, .084, .014), (-.170, .070, .074, .006)]
+    def govde_(t, z, k=0.0): rx, ry, y0 = ara(M, z); u = 2 / 2.35; c, s_ = math.cos(t), math.sin(t); return Vector(((rx + k) * math.copysign(abs(c) ** u, c), y0 + (ry + k) * math.copysign(abs(s_) ** u, s_), z))
+    S.append(loft("mont", [[govde_(TAU * i / 160, -.46 + .29 * u / 56, .0050 * noise.noise(Vector((math.cos(TAU * i / 160) * 3, math.sin(TAU * i / 160) * 3, u * .22))) + .0011 * math.sin(u * .55 + 4 * math.sin(TAU * i / 80 + 1)) + .0060 * noise.noise(Vector((math.cos(TAU * i / 160) * 1.6 + 9, math.sin(TAU * i / 160) * 1.6, u * .09)))) for i in range(160)] for u in range(57)], "mont_deri"))
+    for e in (-.010, .010): boru(S, [govde_(ON, z, .0010) + Vector((e, 0, 0)) for z in [-.455 + .20 * u / 24 for u in range(25)]], .0010, "bez", 6)
+    boru(S, [govde_(ON, z, .0015) for z in [-.455 + .20 * u / 24 for u in range(25)]], .0024, "pirinc", 8)
+    for s in (-1, 1): boru(S, [govde_(ON + s * (.62 + .10 * u / 20), -.44 + .19 * u / 20, .0012) for u in range(21)], .0010, "bez", 6)
+    yk = []
+    for i in range(181): a = ON + math.radians(20) + (TAU - math.radians(40)) * i / 180; on = max(0, math.cos(a - ON)); yk.append(Vector((.112 * math.cos(a), .020 + .108 * math.sin(a), -.196 - .040 * on ** 2)))
+    S.append(yunlu("yaka", yk, .034, 62, .42))
+    birlestir(S, "Kask"); aktar("Kask", 2048)
+
 HEPSI = dict(nud36=nud36, hurricane=lambda: tek_kanatli("Hurricane", "kamuflaj", "alt_mavi", 12.2, 2.5, "koyu", 0.0, True), dusman=lambda: tek_kanatli("DusmanAvci", "dusman", "alt_mavi", 9.9, 2.1, "gri_koyu", -.12, False),
-             tank=tank, ucaksavar=ucaksavar, isildak=isildak, dinleyici=dinleyici, gemi=cikarma_gemisi, tren=tren, kopru=kopru, yapilar=yapilar, bomba=bomba, roket=roket)
+             tank=tank, ucaksavar=ucaksavar, isildak=isildak, dinleyici=dinleyici, gemi=cikarma_gemisi, tren=tren, kopru=kopru, yapilar=yapilar, bomba=bomba, roket=roket, yari_paletli=yari_paletli, kask=kask)
 if __name__ == "__main__":
   for ad in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else HEPSI):   # blender -b -P modeller.py -- nud36 tank
     HEPSI[ad]()

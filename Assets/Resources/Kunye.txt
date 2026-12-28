@@ -40,6 +40,6 @@ Yazı tipi
 EB Garamond: Georg Duffner, Octavio Pardo · SIL Open Font License 1.1
 
 Motor
-Unity 6.3 · Universal Render Pipeline · Input System
+Unity 6.3 · Universal Render Pipeline · Input System · Cinemachine
 
-Oyunda insan, gerçek bayrak, arma ve siyasi sembol yoktur.
+Bölümlerde insan, oyunun hiçbir yerinde gerçek bayrak, arma ve siyasi sembol yoktur.

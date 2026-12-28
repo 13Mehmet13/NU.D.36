@@ -23,7 +23,7 @@ public class OyunMenusu : MonoBehaviour
         if (Brifing && zaman < 0f && ++kareler > 3) zaman = Time.unscaledTime;   // yükleme duraklaması sayılmasın
         if (Oyun.TestModu && Brifing && zaman >= 0f && Time.unscaledTime - zaman > 6f) { Brifing = false; Dur(false); }
         if (Brifing || y.Bitti || Oyun.TestModu || !Girdi.Basildi("Duraklat")) return;
-        if (ekran == Ekran.Yok) { ekran = Ekran.Duraklat; Arayuz.Sec(0); Dur(true); } else if (ekran == Ekran.Ayarlar) { Kayit.Yaz(); ekran = Ekran.Duraklat; } else Oyun.Ac(0);     // ikinci Esc: kapak
+        if (ekran == Ekran.Yok) { ekran = Ekran.Duraklat; Arayuz.Sec(0); Dur(true); } else if (ekran == Ekran.Ayarlar) { if (Arayuz.KontrollerAcik) { Arayuz.KontrollerAcik = false; return; } Kayit.Yaz(); ekran = Ekran.Duraklat; } else Oyun.Ac(0);     // ikinci Esc: kapak
     }
 
     void OnGUI()
@@ -46,12 +46,13 @@ public class OyunMenusu : MonoBehaviour
         Arayuz.Dolgu(new Rect(0, 0, W, H), new Color(0f, 0f, 0f, .30f)); Rect r = new Rect(90f, H / 2f - 360f, 760f, 720f); Arayuz.Panel(r); float x = r.x + 52f, w = r.width - 104f;
         Arayuz.Yazi(new Rect(x, r.y + 34f, w, 34f), "Bölüm " + y.No, 28, Arayuz.Pirinc, TextAnchor.MiddleLeft, false); Arayuz.Yazi(new Rect(x, r.y + 66f, w, 76f), Oyun.BolumAdlari[y.No], 62, Arayuz.Kagit, TextAnchor.MiddleLeft);
         Arayuz.Yazi(new Rect(x, r.y + 160f, w, 300f), gorev[y.No], 27, Arayuz.Kagit, TextAnchor.UpperLeft, false);
-        Arayuz.Yazi(new Rect(x, r.y + 470f, w, 130f), "W/S burun   A/D yatış   Q/E dümen   ↑/↓ gaz\n" + (y.No > 1 ? "Boşluk makineli   F roket   B bomba\n" : "") + "C kokpit/dış   fare: bak   Z: yaklaş   Esc\nUçak: " + Oyun.Ucak.Veri.ad, 24, new Color(.93f, .91f, .85f, .8f), TextAnchor.UpperLeft, false);
+        Arayuz.Yazi(new Rect(x, r.y + 470f, w, 130f), Girdi.Tus("Yunuslama", "positive") + "/" + Girdi.Tus("Yunuslama", "negative") + " burun   " + Girdi.Cift("Yatis") + " yatış   " + Girdi.Cift("Sapma") + " dümen   " + Girdi.Tus("Gaz", "positive") + "/" + Girdi.Tus("Gaz", "negative") + " gaz\n" + (y.No > 1 ? Girdi.Tus("Ates") + " makineli   " + Girdi.Tus("Roket") + " roket   " + Girdi.Tus("Bomba") + " bomba   " + Girdi.Tus("Tapa") + " tapa\n" : "") + Girdi.Tus("Kamera") + " kokpit/dış   fare: bak   " + Girdi.Tus("Yakinlas") + " yaklaş   " + Girdi.Tus("Arayuz") + " dönem arayüzü   Esc\nUçak: " + Oyun.Ucak.Veri.ad, 24, new Color(.93f, .91f, .85f, .8f), TextAnchor.UpperLeft, false);
         if (Arayuz.Dugme(new Rect(x, r.yMax - 98f, 300f, 62f), "Uçuşa başla", 31)) { Brifing = false; Dur(false); } if (Arayuz.Dugme(new Rect(x + 324f, r.yMax - 98f, 220f, 62f), "Kapak", 28)) Oyun.Ac(0);
     }
 
     void SonucCiz(float W, float H)
     {
+        if (DonemHUD.Acik) { DonemHUD.Sonuc(y, W, H); return; }
         bool k = y.Sonuc == BolumYoneticisi.Hal.Kazandi; Arayuz.Dolgu(new Rect(0, 0, W, H), new Color(0f, 0f, 0f, .42f)); Rect r = new Rect(W / 2f - 400f, H / 2f - 390f, 800f, 780f); Arayuz.Panel(r); float x = r.x + 56f, w = r.width - 112f, yy = r.y + 32f;
         Arayuz.Yazi(new Rect(x, yy, w, 34f), "Bölüm " + y.No + " · " + Oyun.BolumAdlari[y.No], 26, Arayuz.Pirinc, TextAnchor.MiddleLeft, false); yy += 34f; Arayuz.Yazi(new Rect(x, yy, w, 78f), y.SonucBasligi, 60, k ? Arayuz.Kagit : Arayuz.Tehlike, TextAnchor.MiddleLeft); yy += 82f;
         if (y.SonucNedeni != "") { float b = Arayuz.Yukseklik(y.SonucNedeni, 26, w); Arayuz.Yazi(new Rect(x, yy, w, b + 6f), y.SonucNedeni, 26, Arayuz.Kagit, TextAnchor.UpperLeft, false); yy += b + 12f; } yy += 10f;

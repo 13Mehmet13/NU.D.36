@@ -8,7 +8,7 @@ public class SeviyeYoneticisi : BombaBolumu
     protected override void Kur()
     {
         OyuncuKur("Hurricane"); UsKur(new Vector3(0f, 26f, -1500f)); ucak.PisteKoy(Dunya.Yere(0f, -1790f), 0f); KamerayiYapistir();
-        var kulak = KulakKur(-60f, 120f); MevziKur(-500f, 190f, kulak); MevziKur(470f, 560f, kulak); MevziKur(40f, 1010f, kulak);
+        var kulak = KulakKur(-60f, 120f); MevziKur(-500f, 190f, kulak); MevziKur(470f, 560f, kulak); HareketliMevziKur(Dunya.AracYolu, kulak);
         foreach (var m in Dunya.Mevziler2)
         {
             var h = MuhimmatMevzii.Kur(Dunya.Yere(m.x, m.y)); mevziler.Add(h);

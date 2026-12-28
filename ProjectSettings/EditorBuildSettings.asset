@@ -29,6 +29,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Hafta2.unity
     guid: 2549513199d304ff996f1c28057e882e
+  - enabled: 1
+    path: Assets/Scenes/Hafta3.unity
+    guid: 93bab47b196a14d979a5ab988f5432ad
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

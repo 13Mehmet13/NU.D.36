@@ -59,6 +59,7 @@ public class TakipKamerasi : MonoBehaviour
             transform.SetPositionAndRotation(p, Quaternion.LookRotation(t.position + donus * new Vector3(0f, 1.6f, 14f) - p, donus * Vector3.up));
             kam.fieldOfView = Mathf.Lerp(kam.fieldOfView, Mathf.Lerp(enAzGorus, enCokGorus, hizOrani), dt * 3f);
         }
+        if (DonemHUD.Acik && !Icerde && !u.Carpti) transform.rotation *= Quaternion.Euler(9.5f, 0f, 0f);      // dönem arayüzünün çerçevesi alt üçte biri kaplar: uçak yukarı kayar
         float s = Sarsinti; sarsinti = Mathf.MoveTowards(sarsinti, 0f, dt * 1.9f);
         if (u.Perdovites && u.Durum == UcusKontrol.Faz.Havada && !u.Carpti) s += .18f * Kayit.Veri.sarsinti;
         if (s > .001f)
@@ -71,9 +72,9 @@ public class TakipKamerasi : MonoBehaviour
     // Pilotun başı: ivmeyle yaylanır, dönüşe doğru bakar, fareyle çevrilir, motorla titrer
     private void Iceriden(Transform t, float dt, float hizOrani)
     {
-        if (!u.Bot && Mouse.current != null)
+        if (!u.Bot)
         {
-            Vector2 f = Mouse.current.delta.ReadValue(); if (f.sqrMagnitude > .5f) { Bak += new Vector2(f.x, f.y) * .09f; bakBekle = 2.2f; } if ((bakBekle -= dt) < 0f) Bak = Vector2.Lerp(Bak, Vector2.zero, dt * 2.4f);
+            Vector2 f = (Mouse.current != null ? Mouse.current.delta.ReadValue() : Vector2.zero) + Girdi.Yon("Bak") * 1400f * dt; if (f.sqrMagnitude > .5f) { Bak += new Vector2(f.x, f.y) * .09f; bakBekle = 2.2f; } if ((bakBekle -= dt) < 0f) Bak = Vector2.Lerp(Bak, Vector2.zero, dt * 2.4f);
         }
         Bak.x = Mathf.Clamp(Bak.x, -125f, 125f); Bak.y = Mathf.Clamp(Bak.y, -48f, 62f); float k = 1f - Mathf.Exp(-9f * dt); bakYumusakX = Mathf.Lerp(bakYumusakX, Bak.x, k); bakYumusakY = Mathf.Lerp(bakYumusakY, Bak.y, k);
         // Gövdedeki ivme başı ters yöne iter (yay-sönüm); 4 g'de baş omuzlara çöker
@@ -85,7 +86,7 @@ public class TakipKamerasi : MonoBehaviour
         Vector3 uzan = new Vector3(Mathf.Sin(bakYumusakX * Mathf.Deg2Rad) * .075f, 0f, -Mathf.Abs(Mathf.Sin(bakYumusakX * .5f * Mathf.Deg2Rad)) * .03f);
         yatikBas = Mathf.Lerp(yatikBas, Mathf.Clamp(u.YatisDerece, -70f, 70f), dt * 3f); float donusBak = -yatikBas * .13f;
         transform.SetPositionAndRotation(model.TransformPoint(kokpit.Goz + bas + titre + uzan), t.rotation * Quaternion.Euler(0f, 0f, -yatikBas * .07f) * Quaternion.Euler(0f, bakYumusakX + donusBak, 0f) * Quaternion.Euler(8.5f - bakYumusakY - Mathf.Clamp(g, 0f, 4f) * -1.1f, 0f, 0f));
-        bool yakin = !u.Bot && Keyboard.current != null && Keyboard.current.zKey.isPressed; yakinlas = Mathf.Lerp(yakinlas, yakin ? 1f : 0f, dt * 7f);   // Z: gözünü kısıp saate ya da ufka odaklan
+        bool yakin = !u.Bot && Girdi.Basili("Yakinlas"); yakinlas = Mathf.Lerp(yakinlas, yakin ? 1f : 0f, dt * 7f);   // Z: gözünü kısıp saate ya da ufka odaklan
         kam.fieldOfView = Mathf.Lerp(Mathf.Lerp(66f, 71f, hizOrani), 30f, yakinlas); kam.nearClipPlane = .05f;
     }
 }
